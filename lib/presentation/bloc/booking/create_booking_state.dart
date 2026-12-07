@@ -1,0 +1,349 @@
+part of 'create_booking_bloc.dart';
+
+class CreateBookingState extends Equatable {
+  // Pooja details
+  final int? poojaId;
+  final String? poojaName;
+  final int? deityId;
+  final String? deityName;
+  final double unitAmount;
+  final bool devoteeRequired;
+  final int quantity;
+  final String frequency;
+  final DateTime startDate;
+  final DateTime? endDate;
+  final int? weeklyDay;
+  final String? monthlyType;
+  final String? notes;
+
+  // Beneficiaries
+  final List<BeneficiaryInput> beneficiaries;
+
+  // Devotee search
+  final List<DevoteeModel> devoteeSearchResults;
+  final bool isSearchingDevotees;
+
+  // Contact info
+  final String contactName;
+  final String contactNumber;
+  final String? contactEmail;
+  final String? contactAddress;
+  final bool prasadamRequired;
+
+  // Payment
+  final double? paymentAmount;
+  final String? paymentMethod;
+  final int? accountId;
+  final String? paymentReference;
+  final String? paymentNotes;
+
+  // Form state
+  final bool isSubmitting;
+  final String? error;
+  final BookingModel? createdBooking;
+
+  CreateBookingState({
+    this.poojaId,
+    this.poojaName,
+    this.deityId,
+    this.deityName,
+    this.unitAmount = 0,
+    this.devoteeRequired = false,
+    this.quantity = 1,
+    this.frequency = 'once',
+    DateTime? startDate,
+    this.endDate,
+    this.weeklyDay,
+    this.monthlyType,
+    this.notes,
+    this.beneficiaries = const [],
+    this.devoteeSearchResults = const [],
+    this.isSearchingDevotees = false,
+    this.contactName = '',
+    this.contactNumber = '',
+    this.contactEmail,
+    this.contactAddress,
+    this.prasadamRequired = false,
+    this.paymentAmount,
+    this.paymentMethod,
+    this.accountId,
+    this.paymentReference,
+    this.paymentNotes,
+    this.isSubmitting = false,
+    this.error,
+    this.createdBooking,
+  }) : startDate = startDate ?? DateTime.now();
+
+  /// Calculate number of occurrences based on frequency and dates
+  int get occurrences {
+    if (frequency == 'once') return 1;
+    if (endDate == null) return 1;
+
+    final days = endDate!.difference(startDate).inDays + 1;
+    if (days <= 0) return 1;
+
+    switch (frequency) {
+      case 'daily':
+        return days;
+      case 'weekly':
+        return (days / 7).ceil();
+      case 'monthly':
+        // Approximate months
+        return (days / 30).ceil();
+      default:
+        return 1;
+    }
+  }
+
+  /// Total amount = price × quantity × max(1, devotees) × occurrences
+  double get totalAmount {
+    final devoteeCount = beneficiaries.isEmpty ? 1 : beneficiaries.length;
+    return unitAmount * quantity * devoteeCount * occurrences;
+  }
+
+  /// Balance = total - payment
+  double get balance {
+    return totalAmount - (paymentAmount ?? 0);
+  }
+
+  /// Check if full payment is made (no balance due)
+  bool get isFullPayment {
+    return (paymentAmount ?? 0) >= totalAmount && totalAmount > 0;
+  }
+
+  bool get isValid {
+    if (poojaId == null) return false;
+    // Contact info is optional if full payment is made
+    if (!isFullPayment) {
+      if (contactName.isEmpty || contactNumber.length < 10) return false;
+    }
+    if (devoteeRequired && beneficiaries.isEmpty) return false;
+    if (frequency != 'once' && endDate == null) return false;
+    return true;
+  }
+
+  String? get validationError {
+    if (poojaId == null) return 'Please select a pooja';
+    // Contact info is optional if full payment is made
+    if (!isFullPayment) {
+      if (contactName.isEmpty) return 'Contact name is required';
+      if (contactNumber.length < 10) return 'Valid phone number is required';
+    }
+    if (devoteeRequired && beneficiaries.isEmpty) {
+      return 'Please add at least one devotee';
+    }
+    if (frequency != 'once' && endDate == null) {
+      return 'End date is required for recurring bookings';
+    }
+    return null;
+  }
+
+  CreateBookingState copyWith({
+    int? poojaId,
+    String? poojaName,
+    int? deityId,
+    String? deityName,
+    double? unitAmount,
+    bool? devoteeRequired,
+    int? quantity,
+    String? frequency,
+    DateTime? startDate,
+    DateTime? endDate,
+    int? weeklyDay,
+    String? monthlyType,
+    String? notes,
+    List<BeneficiaryInput>? beneficiaries,
+    List<DevoteeModel>? devoteeSearchResults,
+    bool? isSearchingDevotees,
+    String? contactName,
+    String? contactNumber,
+    String? contactEmail,
+    String? contactAddress,
+    bool? prasadamRequired,
+    double? paymentAmount,
+    String? paymentMethod,
+    int? accountId,
+    String? paymentReference,
+    String? paymentNotes,
+    bool? isSubmitting,
+    String? error,
+    BookingModel? createdBooking,
+    // Nullable reset flags
+    bool clearDeityId = false,
+    bool clearEndDate = false,
+    bool clearWeeklyDay = false,
+    bool clearMonthlyType = false,
+  }) {
+    return CreateBookingState(
+      poojaId: poojaId ?? this.poojaId,
+      poojaName: poojaName ?? this.poojaName,
+      deityId: clearDeityId ? null : (deityId ?? this.deityId),
+      deityName: clearDeityId ? null : (deityName ?? this.deityName),
+      unitAmount: unitAmount ?? this.unitAmount,
+      devoteeRequired: devoteeRequired ?? this.devoteeRequired,
+      quantity: quantity ?? this.quantity,
+      frequency: frequency ?? this.frequency,
+      startDate: startDate ?? this.startDate,
+      endDate: clearEndDate ? null : (endDate ?? this.endDate),
+      weeklyDay: clearWeeklyDay ? null : (weeklyDay ?? this.weeklyDay),
+      monthlyType: clearMonthlyType ? null : (monthlyType ?? this.monthlyType),
+      notes: notes ?? this.notes,
+      beneficiaries: beneficiaries ?? this.beneficiaries,
+      devoteeSearchResults: devoteeSearchResults ?? this.devoteeSearchResults,
+      isSearchingDevotees: isSearchingDevotees ?? this.isSearchingDevotees,
+      contactName: contactName ?? this.contactName,
+      contactNumber: contactNumber ?? this.contactNumber,
+      contactEmail: contactEmail ?? this.contactEmail,
+      contactAddress: contactAddress ?? this.contactAddress,
+      prasadamRequired: prasadamRequired ?? this.prasadamRequired,
+      paymentAmount: paymentAmount ?? this.paymentAmount,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      accountId: accountId ?? this.accountId,
+      paymentReference: paymentReference ?? this.paymentReference,
+      paymentNotes: paymentNotes ?? this.paymentNotes,
+      isSubmitting: isSubmitting ?? this.isSubmitting,
+      error: error,
+      createdBooking: createdBooking ?? this.createdBooking,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    final data = <String, dynamic>{
+      'contact_name': contactName,
+      'contact_number': contactNumber,
+      'items': [
+        {
+          'pooja_id': poojaId,
+          if (deityId != null) 'deity_id': deityId,
+          'start_date': startDate.toIso8601String().split('T')[0],
+          if (endDate != null) 'end_date': endDate!.toIso8601String().split('T')[0],
+          'frequency': frequency,
+          if (weeklyDay != null) 'weekly_day': weeklyDay,
+          if (monthlyType != null) 'monthly_type': monthlyType,
+          'quantity': quantity,
+          if (notes != null && notes!.isNotEmpty) 'notes': notes,
+          if (beneficiaries.isNotEmpty)
+            'beneficiaries': beneficiaries.map((e) => e.toJson()).toList(),
+        }
+      ],
+    };
+
+    if (contactEmail != null && contactEmail!.isNotEmpty) {
+      data['contact_email'] = contactEmail;
+    }
+    if (contactAddress != null && contactAddress!.isNotEmpty) {
+      data['contact_address'] = contactAddress;
+    }
+    if (prasadamRequired) {
+      data['prasadam_required'] = true;
+    }
+    if (paymentAmount != null && paymentAmount! > 0) {
+      data['payment_amount'] = paymentAmount;
+      data['payment_method'] = paymentMethod ?? 'cash';
+      if (accountId != null) {
+        data['account_id'] = accountId;
+      }
+      if (paymentReference != null && paymentReference!.isNotEmpty) {
+        data['payment_reference'] = paymentReference;
+      }
+      if (paymentNotes != null && paymentNotes!.isNotEmpty) {
+        data['payment_notes'] = paymentNotes;
+      }
+    }
+
+    return data;
+  }
+
+  @override
+  List<Object?> get props => [
+        poojaId,
+        poojaName,
+        deityId,
+        deityName,
+        unitAmount,
+        devoteeRequired,
+        quantity,
+        frequency,
+        startDate,
+        endDate,
+        weeklyDay,
+        monthlyType,
+        notes,
+        beneficiaries,
+        devoteeSearchResults,
+        isSearchingDevotees,
+        contactName,
+        contactNumber,
+        contactEmail,
+        contactAddress,
+        prasadamRequired,
+        paymentAmount,
+        paymentMethod,
+        accountId,
+        paymentReference,
+        paymentNotes,
+        isSubmitting,
+        error,
+        createdBooking,
+      ];
+}
+
+class BeneficiaryInput extends Equatable {
+  final String name;
+  final int? nakshathraId;
+  final String? nakshathraName;
+  final String? gothram;
+  final String? notes;
+  final int? devoteeId; // If selected from search
+
+  const BeneficiaryInput({
+    required this.name,
+    this.nakshathraId,
+    this.nakshathraName,
+    this.gothram,
+    this.notes,
+    this.devoteeId,
+  });
+
+  /// Create from DevoteeModel (when selected from search)
+  factory BeneficiaryInput.fromDevotee(DevoteeModel devotee) {
+    return BeneficiaryInput(
+      name: devotee.name,
+      nakshathraId: devotee.nakshatraId,
+      nakshathraName: devotee.nakshatraName,
+      gothram: devotee.gothram,
+      devoteeId: devotee.id,
+    );
+  }
+
+  BeneficiaryInput copyWith({
+    String? name,
+    int? nakshathraId,
+    String? nakshathraName,
+    String? gothram,
+    String? notes,
+    int? devoteeId,
+  }) {
+    return BeneficiaryInput(
+      name: name ?? this.name,
+      nakshathraId: nakshathraId ?? this.nakshathraId,
+      nakshathraName: nakshathraName ?? this.nakshathraName,
+      gothram: gothram ?? this.gothram,
+      notes: notes ?? this.notes,
+      devoteeId: devoteeId ?? this.devoteeId,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'name': name,
+      if (nakshathraId != null) 'nakshathra_id': nakshathraId,
+      if (gothram != null && gothram!.isNotEmpty) 'gothram': gothram,
+      if (notes != null && notes!.isNotEmpty) 'notes': notes,
+      if (devoteeId != null) 'devotee_id': devoteeId,
+    };
+  }
+
+  @override
+  List<Object?> get props => [name, nakshathraId, nakshathraName, gothram, notes, devoteeId];
+}

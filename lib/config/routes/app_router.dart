@@ -1,0 +1,359 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../injection_container.dart';
+import '../../presentation/bloc/auth/auth_bloc.dart';
+import '../../presentation/bloc/booking/booking_detail_bloc.dart';
+import '../../presentation/bloc/booking/booking_list_bloc.dart';
+import '../../presentation/bloc/booking/create_booking_bloc.dart';
+import '../../presentation/bloc/daily_pooja/daily_pooja_bloc.dart';
+import '../../presentation/bloc/dashboard/dashboard_bloc.dart';
+import '../../presentation/bloc/devotee/devotee_bloc.dart';
+import '../../presentation/bloc/donation/donation_bloc.dart';
+import '../../presentation/bloc/lookup/lookup_bloc.dart';
+import '../../presentation/bloc/purchase/purchase_bloc.dart';
+import '../../presentation/bloc/expense/expense_bloc.dart';
+import '../../presentation/bloc/report/report_bloc.dart';
+import '../../presentation/pages/auth/login_page.dart';
+import '../../presentation/pages/auth/reset_password_page.dart';
+import '../../presentation/pages/auth/splash_page.dart';
+import '../../presentation/pages/booking/add_payment_page.dart';
+import '../../presentation/pages/booking/booking_detail_page.dart';
+import '../../presentation/pages/booking/booking_list_page.dart';
+import '../../presentation/pages/booking/create_booking_page.dart';
+import '../../presentation/pages/daily_pooja/daily_pooja_page.dart';
+import '../../presentation/pages/devotee/devotee_list_page.dart';
+import '../../presentation/pages/donation/donation_list_page.dart';
+import '../../presentation/pages/accounts/accounts_page.dart';
+import '../../presentation/pages/calendar/calendar_page.dart';
+import '../../presentation/pages/home/home_page.dart';
+import '../../presentation/pages/profile/profile_page.dart';
+import '../../presentation/pages/purchase/purchase_list_page.dart';
+import '../../presentation/pages/expense/expense_list_page.dart';
+import '../../presentation/pages/report/daily_report_page.dart';
+import '../../presentation/pages/settings/settings_page.dart';
+import '../../presentation/pages/settings/printer_settings_page.dart';
+import '../../presentation/pages/shell/main_shell.dart';
+import '../../presentation/pages/transactions/transactions_page.dart';
+
+class AppRouter {
+  final AuthBloc authBloc;
+
+  AppRouter(this.authBloc);
+
+  late final GoRouter router = GoRouter(
+    initialLocation: '/splash',
+    debugLogDiagnostics: true,
+    refreshListenable: GoRouterRefreshStream(authBloc.stream),
+    redirect: _handleRedirect,
+    routes: [
+      // Splash
+      GoRoute(
+        path: '/splash',
+        name: 'splash',
+        builder: (context, state) => const SplashPage(),
+      ),
+
+      // Auth routes
+      GoRoute(
+        path: '/login',
+        name: 'login',
+        builder: (context, state) => const LoginPage(),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        name: 'reset-password',
+        builder: (context, state) => const ResetPasswordPage(),
+      ),
+
+      // Main shell
+      ShellRoute(
+        builder: (context, state, child) {
+          return MultiBlocProvider(
+            providers: [
+              BlocProvider(create: (_) => sl<DashboardBloc>()),
+              BlocProvider(create: (_) => sl<BookingListBloc>()),
+              BlocProvider(create: (_) => sl<DailyPoojaBloc>()),
+              BlocProvider(create: (_) => sl<LookupBloc>()..add(LoadLookups())),
+            ],
+            child: MainShell(child: child),
+          );
+        },
+        routes: [
+          // Home (Menu Grid)
+          GoRoute(
+            path: '/',
+            name: 'home',
+            builder: (context, state) => const HomePage(),
+          ),
+
+          // Transactions (grouped)
+          GoRoute(
+            path: '/transactions',
+            name: 'transactions',
+            builder: (context, state) => const TransactionsPage(),
+          ),
+
+          // Bookings
+          GoRoute(
+            path: '/bookings',
+            name: 'bookings',
+            builder: (context, state) => const BookingListPage(),
+            routes: [
+              GoRoute(
+                path: 'create',
+                name: 'create-booking',
+                builder: (context, state) => BlocProvider(
+                  create: (_) => sl<CreateBookingBloc>(),
+                  child: const CreateBookingPage(),
+                ),
+              ),
+              GoRoute(
+                path: ':id',
+                name: 'booking-detail',
+                builder: (context, state) {
+                  final id = int.parse(state.pathParameters['id']!);
+                  return BlocProvider(
+                    create: (_) => sl<BookingDetailBloc>()
+                      ..add(LoadBookingDetail(id)),
+                    child: BookingDetailPage(bookingId: id),
+                  );
+                },
+                routes: [
+                  GoRoute(
+                    path: 'add-payment',
+                    name: 'add-payment',
+                    builder: (context, state) {
+                      final id = int.parse(state.pathParameters['id']!);
+                      return BlocProvider(
+                        create: (_) => sl<BookingDetailBloc>()
+                          ..add(LoadBookingDetail(id)),
+                        child: AddPaymentPage(bookingId: id),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+
+          // Daily Poojas
+          GoRoute(
+            path: '/daily-poojas',
+            name: 'daily-poojas',
+            builder: (context, state) => const DailyPoojaPage(),
+          ),
+
+          // Donations
+          GoRoute(
+            path: '/donations',
+            name: 'donations',
+            builder: (context, state) => BlocProvider(
+              create: (_) => sl<DonationBloc>(),
+              child: const DonationListPage(),
+            ),
+          ),
+
+          // Purchases
+          GoRoute(
+            path: '/purchases',
+            name: 'purchases',
+            builder: (context, state) => BlocProvider(
+              create: (_) => sl<PurchaseBloc>(),
+              child: const PurchaseListPage(),
+            ),
+          ),
+
+          // Expenses
+          GoRoute(
+            path: '/expenses',
+            name: 'expenses',
+            builder: (context, state) => BlocProvider(
+              create: (_) => sl<ExpenseBloc>(),
+              child: const ExpenseListPage(),
+            ),
+          ),
+
+          // Reports
+          GoRoute(
+            path: '/reports',
+            name: 'reports',
+            builder: (context, state) => BlocProvider(
+              create: (_) => sl<ReportBloc>(),
+              child: const DailyReportPage(),
+            ),
+          ),
+
+          // Accounts
+          GoRoute(
+            path: '/accounts',
+            name: 'accounts',
+            builder: (context, state) => const AccountsPage(),
+            routes: [
+              GoRoute(
+                path: 'list',
+                name: 'accounts-list',
+                builder: (context, state) => const _PlaceholderPage(title: 'Accounts List'),
+              ),
+              GoRoute(
+                path: 'ledger',
+                name: 'accounts-ledger',
+                builder: (context, state) => const _PlaceholderPage(title: 'Ledger'),
+              ),
+            ],
+          ),
+
+          // Calendar
+          GoRoute(
+            path: '/calendar',
+            name: 'calendar',
+            builder: (context, state) => const CalendarPage(),
+          ),
+
+          // Devotees
+          GoRoute(
+            path: '/devotees',
+            name: 'devotees',
+            builder: (context, state) => BlocProvider(
+              create: (_) => sl<DevoteeBloc>(),
+              child: const DevoteeListPage(),
+            ),
+          ),
+
+          // Profile
+          GoRoute(
+            path: '/profile',
+            name: 'profile',
+            builder: (context, state) => const ProfilePage(),
+          ),
+
+          // Settings
+          GoRoute(
+            path: '/settings',
+            name: 'settings',
+            builder: (context, state) => const SettingsPage(),
+            routes: [
+              GoRoute(
+                path: 'printer',
+                name: 'printer-settings',
+                builder: (context, state) => const PrinterSettingsPage(),
+              ),
+              // Placeholder routes for settings pages (to be implemented)
+              GoRoute(
+                path: 'deities',
+                name: 'deities-settings',
+                builder: (context, state) => const _PlaceholderPage(title: 'Deities'),
+              ),
+              GoRoute(
+                path: 'poojas',
+                name: 'poojas-settings',
+                builder: (context, state) => const _PlaceholderPage(title: 'Poojas'),
+              ),
+              GoRoute(
+                path: 'employees',
+                name: 'employees-settings',
+                builder: (context, state) => const _PlaceholderPage(title: 'Employees'),
+              ),
+              GoRoute(
+                path: 'users',
+                name: 'users-settings',
+                builder: (context, state) => const _PlaceholderPage(title: 'Users'),
+              ),
+              GoRoute(
+                path: 'roles',
+                name: 'roles-settings',
+                builder: (context, state) => const _PlaceholderPage(title: 'Roles'),
+              ),
+              GoRoute(
+                path: 'temple',
+                name: 'temple-settings',
+                builder: (context, state) => const _PlaceholderPage(title: 'Temple Settings'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
+
+  String? _handleRedirect(BuildContext context, GoRouterState state) {
+    final authState = authBloc.state;
+    final isOnSplash = state.matchedLocation == '/splash';
+    final isOnLogin = state.matchedLocation == '/login';
+    final isOnResetPassword = state.matchedLocation == '/reset-password';
+
+    // While checking auth, stay on splash
+    if (authState is AuthInitial || authState is AuthLoading) {
+      return isOnSplash ? null : '/splash';
+    }
+
+    // If authenticated
+    if (authState is AuthAuthenticated) {
+      // If on auth pages, redirect to home
+      if (isOnSplash || isOnLogin || isOnResetPassword) {
+        return '/';
+      }
+      return null;
+    }
+
+    // If must reset password
+    if (authState is AuthMustResetPassword) {
+      return isOnResetPassword ? null : '/reset-password';
+    }
+
+    // If unauthenticated
+    if (authState is AuthUnauthenticated || authState is AuthError) {
+      // Allow staying on login page
+      if (isOnLogin) {
+        return null;
+      }
+      return '/login';
+    }
+
+    return null;
+  }
+}
+
+// Placeholder page for settings that aren't implemented yet
+class _PlaceholderPage extends StatelessWidget {
+  final String title;
+
+  const _PlaceholderPage({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.construction, size: 64, color: Colors.grey[400]),
+            const SizedBox(height: 16),
+            Text(
+              '$title\nComing Soon',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 18, color: Colors.grey[600]),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Helper class to listen to BLoC stream for GoRouter refresh
+class GoRouterRefreshStream extends ChangeNotifier {
+  GoRouterRefreshStream(Stream<dynamic> stream) {
+    _subscription = stream.listen((_) => notifyListeners());
+  }
+
+  late final dynamic _subscription;
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
+  }
+}

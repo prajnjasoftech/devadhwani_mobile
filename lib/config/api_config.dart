@@ -1,0 +1,62 @@
+class ApiConfig {
+  // Use localhost for web testing, remote for mobile
+  static const String baseUrl = 'http://16.112.73.121/api';
+  static const Duration connectTimeout = Duration(seconds: 30);
+  static const Duration receiveTimeout = Duration(seconds: 30);
+
+  // Auth endpoints
+  static const String login = '/auth/login';
+  static const String logout = '/auth/logout';
+  static const String me = '/auth/me';
+  static const String resetPassword = '/auth/reset-password';
+
+  // Dashboard endpoints
+  static const String dashboardStats = '/dashboard/mobile';
+  static const String dashboardSummary = '/dashboard/summary';
+  static const String dashboardToday = '/dashboard/today';
+  static const String dashboardRecentBookings = '/dashboard/recent-bookings';
+
+  // Temple endpoints
+  static const String myTemple = '/my-temple';
+
+  // Booking endpoints
+  static const String bookings = '/bookings';
+  static String booking(int id) => '/bookings/$id';
+  static String bookingPayments(int id) => '/bookings/$id/payments';
+
+  // Daily Pooja endpoints
+  static const String dailyPoojas = '/daily-poojas';
+  static String completePooja(int id) => '/daily-poojas/$id/complete';
+  static const String batchComplete = '/daily-poojas/batch-complete';
+
+  // Lookup endpoints
+  static const String deities = '/deities/all';
+  static const String poojas = '/poojas/all';
+  static const String nakshathras = '/nakshathras';
+  static const String accountsAll = '/accounts/all';
+
+  // Devotee endpoints
+  static const String devotees = '/devotees';
+  static String devotee(int id) => '/devotees/$id';
+
+  // Donation endpoints
+  static const String donations = '/donations';
+  static String donation(int id) => '/donations/$id';
+  static const String donationHeads = '/donation-heads';
+  static const String assetTypes = '/asset-types';
+
+  // Purchase endpoints
+  static const String purchases = '/purchases';
+  static String purchase(int id) => '/purchases/$id';
+  static const String vendors = '/vendors';
+  static const String purchaseCategories = '/purchase-categories';
+  static const String purchasePurposes = '/purchase-purposes';
+
+  // Expense endpoints
+  static const String expenses = '/expenses';
+  static String expense(int id) => '/expenses/$id';
+  static const String expenseCategories = '/expense-categories';
+
+  // Report endpoints
+  static const String dailyReport = '/reports/daily';
+}
