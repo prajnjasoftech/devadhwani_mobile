@@ -17,11 +17,20 @@ class BookingDetailLoaded extends BookingDetailState {
   final String? paymentError;
   final bool paymentSuccess;
 
+  /// The payment just recorded (set together with [paymentSuccess]).
+  final BookingPaymentModel? lastPayment;
+
+  final String? updateError;
+  final bool updateSuccess;
+
   const BookingDetailLoaded(
     this.booking, {
     this.isProcessing = false,
     this.paymentError,
     this.paymentSuccess = false,
+    this.lastPayment,
+    this.updateError,
+    this.updateSuccess = false,
   });
 
   @override
@@ -30,6 +39,9 @@ class BookingDetailLoaded extends BookingDetailState {
         isProcessing,
         paymentError,
         paymentSuccess,
+        lastPayment,
+        updateError,
+        updateSuccess,
       ];
 }
 

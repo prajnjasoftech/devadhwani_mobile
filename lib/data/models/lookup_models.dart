@@ -7,13 +7,19 @@ class DeityModel extends Equatable {
   final String? imageUrl;
   final bool isActive;
 
+  /// main / sub / upadevata
+  final String? deityType;
+
   const DeityModel({
     required this.id,
     required this.name,
     this.description,
     this.imageUrl,
     this.isActive = true,
+    this.deityType,
   });
+
+  bool get isMain => deityType == 'main';
 
   factory DeityModel.fromJson(Map<String, dynamic> json) {
     return DeityModel(
@@ -22,11 +28,13 @@ class DeityModel extends Equatable {
       description: json['description'] as String?,
       imageUrl: json['image_url'] as String?,
       isActive: json['is_active'] as bool? ?? true,
+      deityType: json['deity_type'] as String?,
     );
   }
 
   @override
-  List<Object?> get props => [id, name, description, imageUrl, isActive];
+  List<Object?> get props =>
+      [id, name, description, imageUrl, isActive, deityType];
 }
 
 class PoojaModel extends Equatable {
@@ -38,6 +46,16 @@ class PoojaModel extends Equatable {
   final bool requiresDeity;
   final bool devoteeRequired;
   final bool isActive;
+  final int? deityId;
+
+  /// Default frequency for bookings of this pooja (once/daily/weekly/monthly)
+  final String? frequency;
+
+  /// Temple-set date of the next occurrence (yyyy-MM-dd), if any
+  final String? nextPoojaDate;
+
+  /// How often this temple has booked the pooja (0 = never)
+  final int bookingCount;
 
   const PoojaModel({
     required this.id,
@@ -48,7 +66,14 @@ class PoojaModel extends Equatable {
     this.requiresDeity = false,
     this.devoteeRequired = false,
     this.isActive = true,
+    this.deityId,
+    this.frequency,
+    this.nextPoojaDate,
+    this.bookingCount = 0,
   });
+
+  DateTime? get nextPoojaDateTime =>
+      nextPoojaDate != null ? DateTime.tryParse(nextPoojaDate!) : null;
 
   factory PoojaModel.fromJson(Map<String, dynamic> json) {
     // API returns 'amount' but we store as 'price'
@@ -64,6 +89,10 @@ class PoojaModel extends Equatable {
       requiresDeity: json['requires_deity'] as bool? ?? false,
       devoteeRequired: json['devotee_required'] as bool? ?? false,
       isActive: json['is_active'] as bool? ?? true,
+      deityId: json['deity_id'] as int?,
+      frequency: json['frequency'] as String?,
+      nextPoojaDate: json['next_pooja_date'] as String?,
+      bookingCount: (json['booking_count'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -77,6 +106,10 @@ class PoojaModel extends Equatable {
         requiresDeity,
         devoteeRequired,
         isActive,
+        deityId,
+        frequency,
+        nextPoojaDate,
+        bookingCount,
       ];
 }
 

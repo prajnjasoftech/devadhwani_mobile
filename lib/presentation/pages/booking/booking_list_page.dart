@@ -7,13 +7,16 @@ import 'package:go_router/go_router.dart';
 import '../../../config/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/models/booking_model.dart';
+import '../../../data/models/booking_stats_model.dart';
 import '../../../shared/constants/app_constants.dart';
 import '../../bloc/auth/auth_bloc.dart';
 import '../../bloc/booking/booking_list_bloc.dart';
 import '../../widgets/common/empty_state.dart';
 import '../../widgets/common/error_state.dart';
 import '../../widgets/common/loading_shimmer.dart';
+import '../../widgets/booking/receipt_printer.dart';
 import '../../widgets/common/status_badge.dart';
+import 'add_payment_page.dart';
 
 class BookingListPage extends StatefulWidget {
   const BookingListPage({super.key});
@@ -69,7 +72,9 @@ class _BookingListPageState extends State<BookingListPage> {
   @override
   Widget build(BuildContext context) {
     final user = context.watch<AuthBloc>().currentUser;
-    final canCreate = user?.hasPermission('booking.create') ?? false;
+    // Permission keys are "<module>.<action>", e.g. bookings.create
+    final canCreate = user?.hasPermission('bookings.create') ?? false;
+    final canPay = user?.hasPermission('bookings.update') ?? false;
 
     return Scaffold(
       appBar: AppBar(
@@ -149,9 +154,16 @@ class _BookingListPageState extends State<BookingListPage> {
                     child: ListView.builder(
                       controller: _scrollController,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      itemCount: state.bookings.data.length +
+                      // Item 0 is the stats summary (when loaded)
+                      itemCount: (state.stats != null ? 1 : 0) +
+                          state.bookings.data.length +
                           (state.isLoadingMore ? 1 : 0),
-                      itemBuilder: (context, index) {
+                      itemBuilder: (context, rawIndex) {
+                        if (state.stats != null && rawIndex == 0) {
+                          return _StatsSummary(stats: state.stats!);
+                        }
+                        final index =
+                            rawIndex - (state.stats != null ? 1 : 0);
                         if (index >= state.bookings.data.length) {
                           return const Padding(
                             padding: EdgeInsets.all(16),
@@ -159,11 +171,16 @@ class _BookingListPageState extends State<BookingListPage> {
                           );
                         }
 
+                        final booking = state.bookings.data[index];
                         return _BookingCard(
-                          booking: state.bookings.data[index],
-                          onTap: () => context.push(
-                            '/bookings/${state.bookings.data[index].id}',
-                          ),
+                          booking: booking,
+                          onTap: () =>
+                              context.push('/bookings/${booking.id}'),
+                          onQuickPay: canPay &&
+                                  booking.balanceAmount > 0 &&
+                                  !booking.isCancelled
+                              ? () => _quickPay(booking)
+                              : null,
                         );
                       },
                     ),
@@ -186,6 +203,22 @@ class _BookingListPageState extends State<BookingListPage> {
     );
   }
 
+  /// Record a payment straight from the list (like the web's ₹ button),
+  /// then refresh the list and print the receipt.
+  Future<void> _quickPay(BookingModel booking) async {
+    final result = await openAddPayment(context, booking.id);
+    if (result == null || !mounted) return;
+    context.read<BookingListBloc>().add(RefreshBookings());
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Payment recorded successfully'),
+        backgroundColor: AppColors.success,
+      ),
+    );
+    await ReceiptPrinter.printPayment(context, result.booking, result.payment,
+        auto: true);
+  }
+
   void _showFilterBottomSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
@@ -198,9 +231,12 @@ class _BookingCard extends StatelessWidget {
   final BookingModel booking;
   final VoidCallback onTap;
 
+  final VoidCallback? onQuickPay;
+
   const _BookingCard({
     required this.booking,
     required this.onTap,
+    this.onQuickPay,
   });
 
   String get _poojaNames {
@@ -339,6 +375,22 @@ class _BookingCard extends StatelessWidget {
                               : AppColors.success,
                         ),
                       ),
+                      if (onQuickPay != null) ...[
+                        const SizedBox(width: 8),
+                        SizedBox(
+                          height: 32,
+                          child: OutlinedButton.icon(
+                            onPressed: onQuickPay,
+                            icon: const Icon(Icons.currency_rupee, size: 16),
+                            label: const Text('Pay'),
+                            style: OutlinedButton.styleFrom(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 10),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ],
@@ -346,6 +398,61 @@ class _BookingCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Today / This month / Outstanding summary above the list (web parity).
+class _StatsSummary extends StatelessWidget {
+  final BookingStatsModel stats;
+
+  const _StatsSummary({required this.stats});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget tile(String label, String value, String sub, Color color) {
+      return Expanded(
+        child: Card(
+          margin: const EdgeInsets.symmetric(horizontal: 4),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+            child: Column(
+              children: [
+                Text(label,
+                    style: AppTextStyles.caption,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 4),
+                Text(value,
+                    style: AppTextStyles.subtitle1.copyWith(
+                        fontWeight: FontWeight.bold, color: color)),
+                const SizedBox(height: 2),
+                Text(sub,
+                    style: AppTextStyles.caption.copyWith(color: color),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          tile('Today', '${stats.todayBookings}',
+              '${Formatters.currencyCompact(stats.todayCollected)} collected',
+              AppColors.success),
+          tile('This Month', '${stats.monthBookings}',
+              '${Formatters.currencyCompact(stats.monthCollected)} of ${Formatters.currencyCompact(stats.monthAmount)}',
+              AppColors.success),
+          tile('Outstanding', '${stats.outstandingCount}',
+              Formatters.currencyCompact(stats.outstandingAmount),
+              AppColors.error),
+        ],
       ),
     );
   }
@@ -361,6 +468,34 @@ class _FilterBottomSheet extends StatefulWidget {
 class _FilterBottomSheetState extends State<_FilterBottomSheet> {
   String? _selectedStatus;
   String? _selectedPaymentStatus;
+  DateTime? _dateFrom;
+  DateTime? _dateTo;
+
+  static String? _apiDate(DateTime? d) =>
+      d == null ? null : d.toIso8601String().split('T').first;
+
+  Future<void> _pickDate({required bool from}) async {
+    final now = DateTime.now();
+    final initial = (from ? _dateFrom : _dateTo) ?? now;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: DateTime(now.year - 5),
+      lastDate: DateTime(now.year + 2),
+    );
+    if (picked == null) return;
+    setState(() {
+      if (from) {
+        _dateFrom = picked;
+        if (_dateTo != null && _dateTo!.isBefore(picked)) _dateTo = picked;
+      } else {
+        _dateTo = picked;
+        if (_dateFrom != null && _dateFrom!.isAfter(picked)) {
+          _dateFrom = picked;
+        }
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -371,6 +506,10 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
     if (current is BookingListLoaded) {
       _selectedStatus = current.status;
       _selectedPaymentStatus = current.paymentStatus;
+      _dateFrom =
+          current.dateFrom != null ? DateTime.tryParse(current.dateFrom!) : null;
+      _dateTo =
+          current.dateTo != null ? DateTime.tryParse(current.dateTo!) : null;
     }
   }
 
@@ -391,6 +530,8 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
                   setState(() {
                     _selectedStatus = null;
                     _selectedPaymentStatus = null;
+                    _dateFrom = null;
+                    _dateTo = null;
                   });
                 },
                 child: const Text('Clear All'),
@@ -461,6 +602,46 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
               ),
             ],
           ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text('Booking Date', style: AppTextStyles.subtitle2),
+              if (_dateFrom != null || _dateTo != null)
+                TextButton(
+                  onPressed: () => setState(() {
+                    _dateFrom = null;
+                    _dateTo = null;
+                  }),
+                  child: const Text('Clear'),
+                ),
+            ],
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _pickDate(from: true),
+                  icon: const Icon(Icons.calendar_today, size: 16),
+                  label: Text(_dateFrom != null
+                      ? Formatters.date(_dateFrom!)
+                      : 'From'),
+                ),
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 8),
+                child: Text('–'),
+              ),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => _pickDate(from: false),
+                  icon: const Icon(Icons.event, size: 16),
+                  label: Text(
+                      _dateTo != null ? Formatters.date(_dateTo!) : 'To'),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
@@ -469,6 +650,8 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
                 context.read<BookingListBloc>().add(FilterBookings(
                       status: _selectedStatus,
                       paymentStatus: _selectedPaymentStatus,
+                      dateFrom: _apiDate(_dateFrom),
+                      dateTo: _apiDate(_dateTo),
                     ));
                 Navigator.pop(context);
               },

@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../data/models/booking_model.dart';
+import '../../../data/models/booking_stats_model.dart';
 import '../../../data/models/paginated_response.dart';
 import '../../../domain/repositories/booking_repository.dart';
 
@@ -26,6 +27,14 @@ class BookingListBloc extends Bloc<BookingListEvent, BookingListState> {
   String? _currentPaymentStatus;
   String? _currentDateFrom;
   String? _currentDateTo;
+  BookingStatsModel? _stats;
+
+  /// Loads the summary cards (today / month / outstanding). Failures are
+  /// ignored: the list still works without them.
+  Future<void> _loadStats() async {
+    final result = await _repository.getBookingStats();
+    result.fold((_) {}, (stats) => _stats = stats);
+  }
 
   Future<void> _onLoadBookings(
     LoadBookings event,
@@ -39,6 +48,7 @@ class BookingListBloc extends Bloc<BookingListEvent, BookingListState> {
     _currentDateFrom = event.dateFrom;
     _currentDateTo = event.dateTo;
 
+    final statsLoad = _loadStats();
     final result = await _repository.getBookings(
       page: 1,
       search: _currentSearch,
@@ -47,6 +57,7 @@ class BookingListBloc extends Bloc<BookingListEvent, BookingListState> {
       dateFrom: _currentDateFrom,
       dateTo: _currentDateTo,
     );
+    await statsLoad;
 
     result.fold(
       (failure) => emit(BookingListError(failure.message)),
@@ -55,6 +66,9 @@ class BookingListBloc extends Bloc<BookingListEvent, BookingListState> {
         search: _currentSearch,
         status: _currentStatus,
         paymentStatus: _currentPaymentStatus,
+        dateFrom: _currentDateFrom,
+        dateTo: _currentDateTo,
+        stats: _stats,
       )),
     );
   }
@@ -95,6 +109,7 @@ class BookingListBloc extends Bloc<BookingListEvent, BookingListState> {
     RefreshBookings event,
     Emitter<BookingListState> emit,
   ) async {
+    final statsLoad = _loadStats();
     final result = await _repository.getBookings(
       page: 1,
       search: _currentSearch,
@@ -103,6 +118,7 @@ class BookingListBloc extends Bloc<BookingListEvent, BookingListState> {
       dateFrom: _currentDateFrom,
       dateTo: _currentDateTo,
     );
+    await statsLoad;
 
     result.fold(
       (failure) => emit(BookingListError(failure.message)),
@@ -111,6 +127,9 @@ class BookingListBloc extends Bloc<BookingListEvent, BookingListState> {
         search: _currentSearch,
         status: _currentStatus,
         paymentStatus: _currentPaymentStatus,
+        dateFrom: _currentDateFrom,
+        dateTo: _currentDateTo,
+        stats: _stats,
       )),
     );
   }

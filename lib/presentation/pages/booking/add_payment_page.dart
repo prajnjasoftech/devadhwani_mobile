@@ -1,16 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
+import 'package:get_it/get_it.dart';
 
 import '../../../config/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
+import '../../../data/models/booking_model.dart';
 import '../../../data/models/lookup_models.dart';
 import '../../../shared/enums/payment_method.dart';
 import '../../bloc/booking/booking_detail_bloc.dart';
 import '../../bloc/lookup/lookup_bloc.dart';
 import '../../widgets/common/loading_button.dart';
+
+/// What [AddPaymentPage] returns when a payment has been recorded.
+class AddPaymentResult {
+  /// The booking reloaded after the payment (updated balance).
+  final BookingModel booking;
+  final BookingPaymentModel payment;
+
+  const AddPaymentResult(this.booking, this.payment);
+}
+
+/// Opens [AddPaymentPage] for [bookingId] on top of the current screen and
+/// returns the result once a payment is recorded (null if cancelled).
+Future<AddPaymentResult?> openAddPayment(BuildContext context, int bookingId) {
+  return Navigator.of(context).push<AddPaymentResult>(
+    MaterialPageRoute(
+      builder: (_) => BlocProvider(
+        create: (_) =>
+            GetIt.instance<BookingDetailBloc>()..add(LoadBookingDetail(bookingId)),
+        child: AddPaymentPage(bookingId: bookingId),
+      ),
+    ),
+  );
+}
 
 class AddPaymentPage extends StatefulWidget {
   final int bookingId;
@@ -93,8 +117,13 @@ class _AddPaymentPageState extends State<AddPaymentPage> {
     return BlocConsumer<BookingDetailBloc, BookingDetailState>(
       listener: (context, state) {
         if (state is BookingDetailLoaded && state.paymentSuccess) {
-          // Tell the booking detail page to reload (it has its own bloc).
-          context.pop(true);
+          // Hand the result back: the caller (booking detail or the list)
+          // has its own bloc, so it reloads and prints the receipt.
+          Navigator.of(context).pop(
+            state.lastPayment != null
+                ? AddPaymentResult(state.booking, state.lastPayment!)
+                : null,
+          );
         }
       },
       builder: (context, state) {

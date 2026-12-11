@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 
 import '../../core/error/failures.dart';
 import '../../data/models/booking_model.dart';
+import '../../data/models/booking_stats_model.dart';
 import '../../data/models/paginated_response.dart';
 
 abstract class BookingRepository {
@@ -16,6 +17,8 @@ abstract class BookingRepository {
   });
 
   Future<Either<Failure, BookingModel>> getBooking(int id);
+
+  Future<Either<Failure, BookingStatsModel>> getBookingStats();
 
   Future<Either<Failure, BookingModel>> createBooking(Map<String, dynamic> data);
 

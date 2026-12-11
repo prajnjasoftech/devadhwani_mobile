@@ -16,6 +16,7 @@ class BookingDetailBloc extends Bloc<BookingDetailEvent, BookingDetailState> {
     on<LoadBookingDetail>(_onLoadBookingDetail);
     on<RefreshBookingDetail>(_onRefreshBookingDetail);
     on<AddPaymentToBooking>(_onAddPayment);
+    on<UpdateBookingDetails>(_onUpdateBookingDetails);
   }
 
   Future<void> _onLoadBookingDetail(
@@ -76,11 +77,44 @@ class BookingDetailBloc extends Bloc<BookingDetailEvent, BookingDetailState> {
           (failure) => emit(BookingDetailLoaded(
             currentState.booking,
             paymentSuccess: true,
+            lastPayment: payment,
           )),
           (booking) => emit(BookingDetailLoaded(
             booking,
             paymentSuccess: true,
+            lastPayment: payment,
           )),
+        );
+      },
+    );
+  }
+
+  Future<void> _onUpdateBookingDetails(
+    UpdateBookingDetails event,
+    Emitter<BookingDetailState> emit,
+  ) async {
+    final currentState = state;
+    if (currentState is! BookingDetailLoaded) return;
+
+    emit(BookingDetailLoaded(currentState.booking, isProcessing: true));
+
+    final result =
+        await _repository.updateBooking(currentState.booking.id, event.data);
+
+    await result.fold(
+      (failure) async => emit(BookingDetailLoaded(
+        currentState.booking,
+        updateError: failure.message,
+      )),
+      (_) async {
+        // The update response omits schedules and payments: reload in full.
+        final fresh = await _repository.getBooking(currentState.booking.id);
+        fresh.fold(
+          (failure) => emit(BookingDetailLoaded(
+            currentState.booking,
+            updateSuccess: true,
+          )),
+          (booking) => emit(BookingDetailLoaded(booking, updateSuccess: true)),
         );
       },
     );

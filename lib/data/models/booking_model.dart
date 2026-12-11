@@ -167,6 +167,8 @@ class BookingItemModel extends Equatable {
   final String? frequencyLabel;
   final String? monthlyType;
   final int? monthlyDay;
+  final String? scheduleLabel;
+  final int quantity;
   final double unitAmount;
   final int beneficiaryCount;
   final int occurrenceCount;
@@ -197,6 +199,8 @@ class BookingItemModel extends Equatable {
     this.frequencyLabel,
     this.monthlyType,
     this.monthlyDay,
+    this.scheduleLabel,
+    this.quantity = 1,
     required this.unitAmount,
     this.beneficiaryCount = 1,
     this.occurrenceCount = 1,
@@ -229,6 +233,8 @@ class BookingItemModel extends Equatable {
       frequencyLabel: json['frequency_label'] as String?,
       monthlyType: json['monthly_type'] as String?,
       monthlyDay: json['monthly_day'] as int?,
+      scheduleLabel: json['schedule_label'] as String?,
+      quantity: (json['quantity'] as num?)?.toInt() ?? 1,
       unitAmount: _parseAmount(json['unit_amount']),
       beneficiaryCount: json['beneficiary_count'] as int? ?? 1,
       occurrenceCount: json['occurrence_count'] as int? ?? 1,

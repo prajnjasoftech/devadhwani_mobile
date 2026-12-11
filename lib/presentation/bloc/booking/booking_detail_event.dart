@@ -18,6 +18,16 @@ class LoadBookingDetail extends BookingDetailEvent {
 
 class RefreshBookingDetail extends BookingDetailEvent {}
 
+/// Updates the editable booking details (contact, address, prasadam, notes).
+class UpdateBookingDetails extends BookingDetailEvent {
+  final Map<String, dynamic> data;
+
+  const UpdateBookingDetails(this.data);
+
+  @override
+  List<Object?> get props => [data];
+}
+
 class AddPaymentToBooking extends BookingDetailEvent {
   final Map<String, dynamic> paymentData;
 
