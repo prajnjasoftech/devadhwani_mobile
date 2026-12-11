@@ -50,8 +50,8 @@ class CreateBookingBloc extends Bloc<CreateBookingEvent, CreateBookingState> {
       poojaName: event.poojaName,
       unitAmount: event.unitAmount,
       devoteeRequired: event.devoteeRequired,
-      // Reset beneficiaries if devotee is no longer required
-      beneficiaries: event.devoteeRequired ? state.beneficiaries : [],
+      // Keep devotees already added: they are optional (not forbidden) for
+      // poojas that don't require them, and still count towards the total.
     ));
   }
 
@@ -86,10 +86,19 @@ class CreateBookingBloc extends Bloc<CreateBookingEvent, CreateBookingState> {
     UpdateDates event,
     Emitter<CreateBookingState> emit,
   ) {
+    // Moving the start date past the current end date would make the range
+    // invalid (the backend requires end_date >= start_date), so drop the end
+    // date and let the user pick it again.
+    final newStart = event.startDate ?? state.startDate;
+    final newEnd = event.endDate ?? state.endDate;
+    final endBeforeStart = newEnd != null &&
+        DateTime(newEnd.year, newEnd.month, newEnd.day)
+            .isBefore(DateTime(newStart.year, newStart.month, newStart.day));
+
     emit(state.copyWith(
       startDate: event.startDate,
       endDate: event.endDate,
-      clearEndDate: event.clearEndDate,
+      clearEndDate: event.clearEndDate || endBeforeStart,
     ));
   }
 

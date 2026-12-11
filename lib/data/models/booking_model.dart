@@ -83,7 +83,7 @@ class BookingModel extends Equatable {
       contactAddress: json['contact_address'] as String?,
       prasadamRequired: json['prasadam_required'] as bool? ?? false,
       bookingStatus: BookingStatus.fromString(
-          json['booking_status'] as String? ?? 'pending'),
+          json['booking_status'] as String? ?? 'confirmed'),
       paymentStatus: PaymentStatus.fromString(
           json['payment_status'] as String? ?? 'pending'),
       totalAmount: _parseAmount(json['total_amount']),
@@ -133,7 +133,8 @@ class BookingModel extends Equatable {
   String get displayContactName =>
       contactName.trim().isEmpty ? '-' : contactName;
 
-  bool get isCancelled => cancelledAt != null;
+  bool get isCancelled =>
+      bookingStatus == BookingStatus.cancelled || cancelledAt != null;
 
   @override
   List<Object?> get props => [

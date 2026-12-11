@@ -221,7 +221,9 @@ class _BookingDetailContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = context.watch<AuthBloc>().currentUser;
     // Show Add Payment button if balance > 0 and user has booking permission
-    final canAddPayment = booking.balanceAmount > 0 &&
+    // The backend refuses payments on cancelled bookings.
+    final canAddPayment = !booking.isCancelled &&
+        booking.balanceAmount > 0 &&
         (user?.hasPermission('bookings.update') ??
          user?.hasPermission('bookings.create') ??
          user?.hasPermission('booking.payment') ?? true);

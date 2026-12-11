@@ -408,11 +408,7 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
                 selected: _selectedStatus == null,
                 onSelected: (_) => setState(() => _selectedStatus = null),
               ),
-              _FilterChip(
-                label: 'Pending',
-                selected: _selectedStatus == 'pending',
-                onSelected: (_) => setState(() => _selectedStatus = 'pending'),
-              ),
+              // Backend booking statuses: confirmed / completed / cancelled
               _FilterChip(
                 label: 'Confirmed',
                 selected: _selectedStatus == 'confirmed',
@@ -424,6 +420,12 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
                 selected: _selectedStatus == 'completed',
                 onSelected: (_) =>
                     setState(() => _selectedStatus = 'completed'),
+              ),
+              _FilterChip(
+                label: 'Cancelled',
+                selected: _selectedStatus == 'cancelled',
+                onSelected: (_) =>
+                    setState(() => _selectedStatus = 'cancelled'),
               ),
             ],
           ),

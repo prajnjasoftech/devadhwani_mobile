@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:devadhwani/data/models/booking_model.dart';
+import 'package:devadhwani/domain/repositories/booking_repository.dart';
+import 'package:devadhwani/domain/repositories/devotee_repository.dart';
+import 'package:devadhwani/data/models/devotee_model.dart';
 import 'package:devadhwani/data/models/lookup_models.dart';
 import 'package:devadhwani/presentation/bloc/booking/create_booking_bloc.dart';
 import 'package:devadhwani/presentation/bloc/lookup/lookup_bloc.dart';
@@ -163,4 +166,61 @@ void main() {
           cash);
     });
   });
+
+  test('DevoteeModel reads the backend nakshathra fields', () {
+    final d = DevoteeModel.fromJson({
+      'id': 5,
+      'name': 'Ravi',
+      'nakshathra_id': 7,
+      'nakshathra': {'id': 7, 'name': 'Rohini', 'malayalam_name': 'രോഹിണി'},
+      'gothram': 'Kashyapa',
+    });
+    expect(d.nakshatraId, 7);
+    expect(d.nakshatraName, 'Rohini');
+    expect(d.nakshatraMalayalamName, 'രോഹിണി');
+    expect(d.toJson()['nakshathra_id'], 7);
+    expect(d.toJson().containsKey('nakshatra_id'), isFalse);
+  });
+
+  group('CreateBookingBloc', () {
+    late CreateBookingBloc bloc;
+    setUp(() => bloc = CreateBookingBloc(
+          bookingRepository: _UnusedBookingRepository(),
+          devoteeRepository: _UnusedDevoteeRepository(),
+        ));
+    tearDown(() => bloc.close());
+
+    test('moving start date past the end date clears the end date', () async {
+      bloc.add(const UpdateFrequency('daily'));
+      bloc.add(UpdateDates(
+          startDate: DateTime(2027, 1, 1), endDate: DateTime(2027, 1, 10)));
+      bloc.add(UpdateDates(startDate: DateTime(2027, 1, 20)));
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.state.startDate, DateTime(2027, 1, 20));
+      expect(bloc.state.endDate, isNull);
+    });
+
+    test('switching to a pooja without required devotees keeps devotees',
+        () async {
+      bloc.add(const UpdatePoojaSelection(
+          poojaId: 1, poojaName: 'A', unitAmount: 50, devoteeRequired: true));
+      bloc.add(const AddManualBeneficiary(BeneficiaryInput(name: 'Ravi')));
+      bloc.add(const UpdatePoojaSelection(
+          poojaId: 2, poojaName: 'B', unitAmount: 50, devoteeRequired: false));
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.state.beneficiaries.map((b) => b.name), ['Ravi']);
+    });
+  });
+}
+
+class _UnusedBookingRepository implements BookingRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
+}
+
+class _UnusedDevoteeRepository implements DevoteeRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
 }
