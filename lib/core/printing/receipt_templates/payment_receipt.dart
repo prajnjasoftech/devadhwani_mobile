@@ -47,7 +47,7 @@ class PaymentReceipt {
     gen.hr();
 
     // Customer details
-    gen.keyValue('Name', booking.contactName);
+    gen.keyValue('Name', booking.displayContactName);
     gen.keyValue('Phone', booking.contactNumber ?? '-');
     gen.hr();
 

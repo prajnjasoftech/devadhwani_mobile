@@ -251,7 +251,7 @@ class _BookingDetailContent extends StatelessWidget {
                     _InfoRow(
                       icon: Icons.person,
                       label: 'Name',
-                      value: booking.contactName,
+                      value: booking.displayContactName,
                     ),
                     _InfoRow(
                       icon: Icons.phone,

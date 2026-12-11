@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/utils/validators.dart';
 import '../../../data/models/booking_model.dart';
 import '../../../data/models/devotee_model.dart';
 import '../../../domain/repositories/booking_repository.dart';
@@ -88,6 +89,7 @@ class CreateBookingBloc extends Bloc<CreateBookingEvent, CreateBookingState> {
     emit(state.copyWith(
       startDate: event.startDate,
       endDate: event.endDate,
+      clearEndDate: event.clearEndDate,
     ));
   }
 

@@ -56,7 +56,7 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
       queryParams['search'] = search;
     }
     if (status != null && status.isNotEmpty) {
-      queryParams['status'] = status;
+      queryParams['booking_status'] = status;
     }
     if (paymentStatus != null && paymentStatus.isNotEmpty) {
       queryParams['payment_status'] = paymentStatus;

@@ -76,7 +76,8 @@ class BookingModel extends Equatable {
       bookingNumber: json['booking_number'] as String,
       bookingDate: json['booking_date'] as String?,
       bookingDateFormatted: json['booking_date_formatted'] as String?,
-      contactName: json['contact_name'] as String,
+      // contact_name is nullable on the backend (optional for fully paid bookings)
+      contactName: json['contact_name'] as String? ?? '',
       contactNumber: json['contact_number'] as String?,
       contactEmail: json['contact_email'] as String?,
       contactAddress: json['contact_address'] as String?,
@@ -84,7 +85,7 @@ class BookingModel extends Equatable {
       bookingStatus: BookingStatus.fromString(
           json['booking_status'] as String? ?? 'pending'),
       paymentStatus: PaymentStatus.fromString(
-          json['payment_status'] as String? ?? 'unpaid'),
+          json['payment_status'] as String? ?? 'pending'),
       totalAmount: _parseAmount(json['total_amount']),
       paidAmount: _parseAmount(json['paid_amount']),
       balanceAmount: _parseAmount(json['balance_amount']),
@@ -127,6 +128,10 @@ class BookingModel extends Equatable {
   }
 
   int get itemCount => itemsCount ?? items.length;
+
+  /// Contact name for display; '-' when the booking has none.
+  String get displayContactName =>
+      contactName.trim().isEmpty ? '-' : contactName;
 
   bool get isCancelled => cancelledAt != null;
 

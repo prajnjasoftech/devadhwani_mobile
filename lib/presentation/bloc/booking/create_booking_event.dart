@@ -54,10 +54,13 @@ class UpdateDates extends CreateBookingEvent {
   final DateTime? startDate;
   final DateTime? endDate;
 
-  const UpdateDates({this.startDate, this.endDate});
+  /// Set to clear the end date (a null [endDate] means "unchanged").
+  final bool clearEndDate;
+
+  const UpdateDates({this.startDate, this.endDate, this.clearEndDate = false});
 
   @override
-  List<Object?> get props => [startDate, endDate];
+  List<Object?> get props => [startDate, endDate, clearEndDate];
 }
 
 // Weekly day

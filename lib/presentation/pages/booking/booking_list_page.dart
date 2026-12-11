@@ -299,7 +299,7 @@ class _BookingCard extends StatelessWidget {
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            '${booking.contactName}${booking.contactNumber != null ? ' • ${Formatters.phone(booking.contactNumber)}' : ''}',
+                            '${booking.displayContactName}${booking.contactNumber != null ? ' • ${Formatters.phone(booking.contactNumber)}' : ''}',
                             style: AppTextStyles.body2,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -429,15 +429,15 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
               ),
               _FilterChip(
                 label: 'Unpaid',
-                selected: _selectedPaymentStatus == 'unpaid',
+                selected: _selectedPaymentStatus == 'pending',
                 onSelected: (_) =>
-                    setState(() => _selectedPaymentStatus = 'unpaid'),
+                    setState(() => _selectedPaymentStatus = 'pending'),
               ),
               _FilterChip(
                 label: 'Partial',
-                selected: _selectedPaymentStatus == 'partially_paid',
+                selected: _selectedPaymentStatus == 'partial',
                 onSelected: (_) =>
-                    setState(() => _selectedPaymentStatus = 'partially_paid'),
+                    setState(() => _selectedPaymentStatus = 'partial'),
               ),
               _FilterChip(
                 label: 'Paid',

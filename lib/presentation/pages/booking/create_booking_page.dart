@@ -81,19 +81,25 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
     context.read<CreateBookingBloc>().add(UpdateContactInfo(
           name: _nameController.text.trim(),
           phone: _phoneController.text.trim(),
-          email: _emailController.text.trim().isNotEmpty
-              ? _emailController.text.trim()
-              : null,
-          address: _addressController.text.trim().isNotEmpty
-              ? _addressController.text.trim()
-              : null,
+          // Always send the current text (empty included): copyWith treats
+          // null as "unchanged", so a cleared field would otherwise stay set.
+          email: _emailController.text.trim(),
+          address: _addressController.text.trim(),
         ));
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: AppColors.error),
+    );
   }
 
   void _submit() {
     final state = context.read<CreateBookingBloc>().state;
     final paymentAmount = double.tryParse(_paymentAmountController.text) ?? 0;
-    final isFullPayment = paymentAmount >= state.totalAmount && state.totalAmount > 0;
+    final contactReasons = state.contactRequiredReasons(paymentAmount);
+    final name = _nameController.text.trim();
+    final phone = _phoneController.text.trim();
 
     // Validate pooja selection
     if (state.poojaId == null) {
@@ -106,26 +112,20 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
       return;
     }
 
-    // Validate contact info (only required if not full payment)
-    if (!isFullPayment) {
-      if (_nameController.text.trim().isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Contact name is required'),
-            backgroundColor: AppColors.error,
-          ),
-        );
-        return;
-      }
-      if (_phoneController.text.trim().length < 10) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Valid phone number is required'),
-            backgroundColor: AppColors.error,
-          ),
-        );
-        return;
-      }
+    // Contact details are required for a balance, recurring poojas or
+    // prasadam delivery (same rule as the backend).
+    if (contactReasons.isNotEmpty && (name.isEmpty || phone.isEmpty)) {
+      _showError(
+          'Contact name and number are required for ${contactReasons.join(', ')}');
+      return;
+    }
+    if (phone.isNotEmpty && !Validators.isValidIndianMobile(phone)) {
+      _showError('Enter a valid 10-digit mobile number (starting with 6-9)');
+      return;
+    }
+    if (state.prasadamRequired && _addressController.text.trim().isEmpty) {
+      _showError('Delivery address is required for sending prasadam');
+      return;
     }
 
     // Validate devotees if required
@@ -164,8 +164,9 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
     // Sync contact info
     _syncContactToBloc();
 
-    // Sync payment info
-    if (paymentAmount > 0) {
+    // Sync payment info (always, so clearing the amount also clears it in
+    // the bloc; toJson only sends payment fields when the amount is > 0)
+    {
       context.read<CreateBookingBloc>().add(SetPaymentInfo(
             amount: paymentAmount,
             method: _selectedPaymentMethod,
@@ -406,7 +407,7 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
                                 onPressed: () {
                                   context
                                       .read<CreateBookingBloc>()
-                                      .add(const UpdateDates(endDate: null));
+                                      .add(const UpdateDates(clearEndDate: true));
                                 },
                               )
                             : null,
@@ -581,8 +582,10 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
         final paymentAmount =
             double.tryParse(_paymentAmountController.text) ?? 0;
 
-        // Check if full payment is made (used for optional contact info)
-        final isFullPayment = paymentAmount >= state.totalAmount && state.totalAmount > 0;
+        // Contact details are optional only when none of the backend's
+        // reasons apply (balance left, recurring pooja, prasadam delivery)
+        final contactReasons = state.contactRequiredReasons(paymentAmount);
+        final contactRequired = contactReasons.isNotEmpty;
 
         return Card(
           child: Padding(
@@ -726,41 +729,50 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
                 ),
                 const SizedBox(height: 16),
 
-                // Contact info hint when full payment
-                if (isFullPayment)
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    margin: const EdgeInsets.only(bottom: 12),
-                    decoration: BoxDecoration(
-                      color: AppColors.info.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.info_outline, size: 16, color: AppColors.info),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Contact details are optional for full payment',
-                            style: AppTextStyles.caption.copyWith(color: AppColors.info),
-                          ),
-                        ),
-                      ],
-                    ),
+                // Whether contact details are needed, and why
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: (contactRequired ? AppColors.warning : AppColors.info)
+                        .withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
                   ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.info_outline,
+                          size: 16,
+                          color: contactRequired
+                              ? AppColors.warning
+                              : AppColors.info),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          contactRequired
+                              ? 'Contact details required for ${contactReasons.join(', ')}'
+                              : 'Contact details are optional',
+                          style: AppTextStyles.caption.copyWith(
+                              color: contactRequired
+                                  ? AppColors.warning
+                                  : AppColors.info),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
 
                 // Contact name
                 TextFormField(
                   controller: _nameController,
                   textCapitalization: TextCapitalization.words,
                   decoration: InputDecoration(
-                    labelText: isFullPayment ? 'Contact Name (Optional)' : 'Contact Name *',
+                    labelText: contactRequired ? 'Contact Name *' : 'Contact Name (Optional)',
                     prefixIcon: const Icon(Icons.person_outline),
                     hintText: state.beneficiaries.isNotEmpty
                         ? 'Auto-filled from first devotee'
                         : null,
                   ),
-                  validator: isFullPayment ? null : (v) => Validators.required(v, 'Name'),
+                  validator: contactRequired ? (v) => Validators.required(v, 'Name') : null,
                   onChanged: (v) => _syncContactToBloc(),
                 ),
                 const SizedBox(height: 16),
@@ -774,11 +786,12 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
                     LengthLimitingTextInputFormatter(10),
                   ],
                   decoration: InputDecoration(
-                    labelText: isFullPayment ? 'Phone Number (Optional)' : 'Phone Number *',
+                    labelText: contactRequired ? 'Phone Number *' : 'Phone Number (Optional)',
                     prefixIcon: const Icon(Icons.phone_outlined),
                     prefixText: '+91 ',
                   ),
-                  validator: isFullPayment ? null : Validators.phone,
+                  validator: (v) =>
+                      Validators.indianMobile(v, required: contactRequired),
                   onChanged: (v) => _syncContactToBloc(),
                 ),
                 const SizedBox(height: 16),
@@ -788,10 +801,19 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
                   controller: _addressController,
                   maxLines: 2,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Address (Optional)',
-                    prefixIcon: Icon(Icons.location_on_outlined),
+                  decoration: InputDecoration(
+                    labelText: state.prasadamRequired
+                        ? 'Delivery Address *'
+                        : 'Address (Optional)',
+                    hintText: state.prasadamRequired
+                        ? 'Full delivery address for prasadam'
+                        : null,
+                    prefixIcon: const Icon(Icons.location_on_outlined),
                   ),
+                  validator: (v) =>
+                      state.prasadamRequired && (v == null || v.trim().isEmpty)
+                          ? 'Delivery address is required for sending prasadam'
+                          : null,
                   onChanged: (v) => _syncContactToBloc(),
                 ),
                 const SizedBox(height: 16),
