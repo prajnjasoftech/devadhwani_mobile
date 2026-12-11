@@ -207,4 +207,12 @@ class SetPaymentInfo extends CreateBookingEvent {
 class SubmitBooking extends CreateBookingEvent {}
 
 // Reset
-class ResetBookingForm extends CreateBookingEvent {}
+class ResetBookingForm extends CreateBookingEvent {
+  /// Keep contact name, number, email and address ("Same Contact").
+  final bool keepContact;
+
+  const ResetBookingForm({this.keepContact = false});
+
+  @override
+  List<Object?> get props => [keepContact];
+}

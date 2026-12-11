@@ -153,6 +153,11 @@ class CreateBookingState extends Equatable {
     if (frequency != 'once' && endDate == null) {
       return 'End date is required for recurring bookings';
     }
+    if (frequency == 'monthly' &&
+        monthlyType == 'nakshatra' &&
+        (beneficiaries.isEmpty || beneficiaries.first.nakshathraId == null)) {
+      return 'Select the first devotee\'s nakshatra for a nakshatra-based monthly pooja';
+    }
     final reasons = contactRequiredReasons();
     if (reasons.isNotEmpty) {
       if (contactName.trim().isEmpty || contactNumber.trim().isEmpty) {

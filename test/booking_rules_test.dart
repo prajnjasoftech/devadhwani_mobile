@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:devadhwani/data/models/booking_model.dart';
 import 'package:devadhwani/domain/repositories/booking_repository.dart';
 import 'package:devadhwani/domain/repositories/devotee_repository.dart';
+import 'package:devadhwani/data/models/booking_stats_model.dart';
 import 'package:devadhwani/data/models/devotee_model.dart';
 import 'package:devadhwani/data/models/lookup_models.dart';
 import 'package:devadhwani/presentation/bloc/booking/create_booking_bloc.dart';
@@ -209,6 +210,79 @@ void main() {
           poojaId: 2, poojaName: 'B', unitAmount: 50, devoteeRequired: false));
       await Future<void>.delayed(Duration.zero);
       expect(bloc.state.beneficiaries.map((b) => b.name), ['Ravi']);
+    });
+  });
+
+  test('BookingStatsModel parses GET /bookings/stats', () {
+    final stats = BookingStatsModel.fromJson({
+      'success': true,
+      'data': {
+        'today': {'bookings': 3, 'amount': '900.00', 'collected': 600},
+        'month': {'bookings': 40, 'amount': 12000, 'collected': '9000.50'},
+        'outstanding': {'count': 5, 'amount': '2999.50'},
+      },
+    });
+    expect(stats.todayBookings, 3);
+    expect(stats.todayCollected, 600);
+    expect(stats.monthCollected, 9000.5);
+    expect(stats.outstandingCount, 5);
+    expect(stats.outstandingAmount, 2999.5);
+  });
+
+  test('PoojaModel reads deity, frequency, next date and booking count', () {
+    final p = PoojaModel.fromJson({
+      'id': 1,
+      'name': 'Ganapathi Homam',
+      'amount': '250.00',
+      'deity_id': 4,
+      'frequency': 'monthly',
+      'next_pooja_date': '2027-02-10',
+      'booking_count': 12,
+    });
+    expect(p.deityId, 4);
+    expect(p.frequency, 'monthly');
+    expect(p.nextPoojaDateTime, DateTime(2027, 2, 10));
+    expect(p.bookingCount, 12);
+  });
+
+  test('nakshatra monthly pooja needs the first devotee nakshatra', () {
+    final s = CreateBookingState(
+      poojaId: 1,
+      unitAmount: 100,
+      frequency: 'monthly',
+      monthlyType: 'nakshatra',
+      startDate: DateTime(2027, 1, 1),
+      endDate: DateTime(2027, 6, 1),
+      contactName: 'Ravi',
+      contactNumber: '9876543210',
+      beneficiaries: const [BeneficiaryInput(name: 'Ravi')],
+    );
+    expect(s.validationError, contains('nakshatra'));
+    final ok = s.copyWith(
+        beneficiaries: const [BeneficiaryInput(name: 'Ravi', nakshathraId: 3)]);
+    expect(ok.validationError, isNull);
+  });
+
+  group('CreateBookingBloc reset', () {
+    test('Same Contact keeps contact details only', () async {
+      final bloc = CreateBookingBloc(
+        bookingRepository: _UnusedBookingRepository(),
+        devoteeRepository: _UnusedDevoteeRepository(),
+      );
+      bloc.add(const UpdatePoojaSelection(
+          poojaId: 1, poojaName: 'A', unitAmount: 50, devoteeRequired: false));
+      bloc.add(const UpdateContactInfo(
+          name: 'Ravi', phone: '9876543210', address: 'Thrissur'));
+      bloc.add(const ResetBookingForm(keepContact: true));
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.state.poojaId, isNull);
+      expect(bloc.state.contactName, 'Ravi');
+      expect(bloc.state.contactNumber, '9876543210');
+      expect(bloc.state.contactAddress, 'Thrissur');
+      bloc.add(const ResetBookingForm());
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.state.contactName, '');
+      await bloc.close();
     });
   });
 }

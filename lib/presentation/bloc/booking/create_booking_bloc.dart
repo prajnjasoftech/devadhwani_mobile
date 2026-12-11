@@ -134,7 +134,8 @@ class CreateBookingBloc extends Bloc<CreateBookingEvent, CreateBookingState> {
     SearchDevotees event,
     Emitter<CreateBookingState> emit,
   ) async {
-    if (event.query.length < 2) {
+    // The backend's /devotees/search only answers from 3 characters.
+    if (event.query.trim().length < 3) {
       emit(state.copyWith(
         devoteeSearchResults: [],
         isSearchingDevotees: false,
@@ -307,6 +308,13 @@ class CreateBookingBloc extends Bloc<CreateBookingEvent, CreateBookingState> {
     ResetBookingForm event,
     Emitter<CreateBookingState> emit,
   ) {
-    emit(CreateBookingState());
+    emit(event.keepContact
+        ? CreateBookingState(
+            contactName: state.contactName,
+            contactNumber: state.contactNumber,
+            contactEmail: state.contactEmail,
+            contactAddress: state.contactAddress,
+          )
+        : CreateBookingState());
   }
 }
