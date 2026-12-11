@@ -363,6 +363,18 @@ class _FilterBottomSheetState extends State<_FilterBottomSheet> {
   String? _selectedPaymentStatus;
 
   @override
+  void initState() {
+    super.initState();
+    // Start from the filters already applied, so changing one filter
+    // doesn't silently reset the other.
+    final current = context.read<BookingListBloc>().state;
+    if (current is BookingListLoaded) {
+      _selectedStatus = current.status;
+      _selectedPaymentStatus = current.paymentStatus;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),

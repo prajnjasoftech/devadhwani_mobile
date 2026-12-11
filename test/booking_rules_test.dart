@@ -1,6 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:devadhwani/data/models/booking_model.dart';
+import 'package:devadhwani/data/models/lookup_models.dart';
 import 'package:devadhwani/presentation/bloc/booking/create_booking_bloc.dart';
+import 'package:devadhwani/presentation/bloc/lookup/lookup_bloc.dart';
+import 'package:devadhwani/shared/enums/payment_method.dart';
 import 'package:devadhwani/shared/enums/payment_status.dart';
 
 void main() {
@@ -81,6 +84,83 @@ void main() {
     test('end date can be cleared', () {
       final s = base.copyWith(frequency: 'daily', endDate: DateTime(2027));
       expect(s.copyWith(clearEndDate: true).endDate, isNull);
+    });
+  });
+
+  group('CreateBookingState occurrences (matches backend)', () {
+    CreateBookingState rec(String f, DateTime start, DateTime end,
+            {int? weeklyDay}) =>
+        CreateBookingState(
+          poojaId: 1,
+          unitAmount: 100,
+          frequency: f,
+          startDate: start,
+          endDate: end,
+          weeklyDay: weeklyDay,
+        );
+
+    test('daily ignores the time of day on the start date', () {
+      final s = rec('daily', DateTime(2027, 1, 1, 15, 30), DateTime(2027, 1, 3));
+      expect(s.occurrences, 3);
+    });
+
+    test('weekly counts the chosen weekday in the range', () {
+      // 2027-01-01 is a Friday; Fridays up to Jan 29 = 1, 8, 15, 22, 29
+      expect(rec('weekly', DateTime(2027, 1, 1), DateTime(2027, 1, 29))
+          .occurrences, 5);
+      // Sundays (0) between Jan 1 and Jan 29 = 3, 10, 17, 24
+      expect(
+          rec('weekly', DateTime(2027, 1, 1), DateTime(2027, 1, 29),
+                  weeklyDay: 0)
+              .occurrences,
+          4);
+    });
+
+    test('monthly counts whole months plus the first', () {
+      expect(rec('monthly', DateTime(2027, 1, 15), DateTime(2027, 6, 15))
+          .occurrences, 6);
+      expect(rec('monthly', DateTime(2027, 1, 15), DateTime(2027, 6, 14))
+          .occurrences, 5);
+      expect(rec('monthly', DateTime(2027, 1, 31), DateTime(2027, 2, 28))
+          .occurrences, 1);
+    });
+  });
+
+  group('LookupLoaded payment helpers', () {
+    LookupLoaded lookup(List<AccountModel> accounts) => LookupLoaded(
+          deities: const [],
+          poojas: const [],
+          nakshatras: const [],
+          accounts: accounts,
+          loadedAt: DateTime(2027),
+        );
+    const cash = AccountModel(id: 1, accountType: 'cash', accountName: 'Cash');
+    const bankA = AccountModel(
+        id: 2, accountType: 'bank', accountName: 'SBI', isUpiAccount: true);
+    const bankB = AccountModel(id: 3, accountType: 'bank', accountName: 'HDFC');
+
+    test('UPI and Card only offered when an account supports them', () {
+      expect(lookup([cash, bankB]).bookingPaymentMethods,
+          [PaymentMethod.cash, PaymentMethod.bankTransfer]);
+      expect(lookup([cash, bankA]).bookingPaymentMethods,
+          [PaymentMethod.cash, PaymentMethod.upi, PaymentMethod.bankTransfer]);
+    });
+
+    test('accounts follow the payment method', () {
+      final l = lookup([cash, bankA, bankB]);
+      expect(l.accountsForMethod('cash'), [cash]);
+      expect(l.accountsForMethod('upi'), [bankA]);
+      expect(l.accountsForMethod('card'), isEmpty);
+      expect(l.accountsForMethod('bank_transfer'), [bankA, bankB]);
+    });
+
+    test('bank transfer pre-selects only a single bank account', () {
+      expect(lookup([cash, bankA, bankB])
+          .defaultBookingAccountForMethod('bank_transfer'), isNull);
+      expect(lookup([cash, bankB])
+          .defaultBookingAccountForMethod('bank_transfer'), bankB);
+      expect(lookup([cash, bankA]).defaultBookingAccountForMethod('cash'),
+          cash);
     });
   });
 }

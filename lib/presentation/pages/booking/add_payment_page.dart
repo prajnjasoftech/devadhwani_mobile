@@ -42,7 +42,7 @@ class _AddPaymentPageState extends State<AddPaymentPage> {
     final lookupState = context.read<LookupBloc>().state;
     if (lookupState is LookupLoaded) {
       final account =
-          lookupState.getDefaultAccountForMethod(_selectedMethod.apiValue);
+          lookupState.defaultBookingAccountForMethod(_selectedMethod.apiValue);
       if (account != null) {
         setState(() => _selectedAccountId = account.id);
       }
@@ -59,7 +59,12 @@ class _AddPaymentPageState extends State<AddPaymentPage> {
 
   void _submit() {
     if (_formKey.currentState?.validate() ?? false) {
-      if (_selectedAccountId == null) {
+      final lookupState = context.read<LookupBloc>().state;
+      final validAccount = lookupState is! LookupLoaded ||
+          lookupState
+              .accountsForMethod(_selectedMethod.apiValue)
+              .any((a) => a.id == _selectedAccountId);
+      if (_selectedAccountId == null || !validAccount) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Please select an account'),
@@ -88,7 +93,8 @@ class _AddPaymentPageState extends State<AddPaymentPage> {
     return BlocConsumer<BookingDetailBloc, BookingDetailState>(
       listener: (context, state) {
         if (state is BookingDetailLoaded && state.paymentSuccess) {
-          context.pop();
+          // Tell the booking detail page to reload (it has its own bloc).
+          context.pop(true);
         }
       },
       builder: (context, state) {
@@ -99,9 +105,19 @@ class _AddPaymentPageState extends State<AddPaymentPage> {
 
         return BlocBuilder<LookupBloc, LookupState>(
           builder: (context, lookupState) {
+            // Only offer methods with an account behind them, and only the
+            // accounts that match the chosen method (same as the web UI).
+            final methods = lookupState is LookupLoaded
+                ? lookupState.bookingPaymentMethods
+                : const [PaymentMethod.cash, PaymentMethod.bankTransfer];
             final accounts = lookupState is LookupLoaded
-                ? lookupState.accounts
+                ? lookupState.accountsForMethod(_selectedMethod.apiValue)
                 : <AccountModel>[];
+            // The dropdown asserts that its value is one of its items.
+            final selectedAccountId =
+                accounts.any((a) => a.id == _selectedAccountId)
+                    ? _selectedAccountId
+                    : null;
 
             return Scaffold(
               appBar: AppBar(
@@ -181,7 +197,7 @@ class _AddPaymentPageState extends State<AddPaymentPage> {
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: PaymentMethod.values.map((method) {
+                      children: methods.map((method) {
                         return ChoiceChip(
                           label: Text(method.displayName),
                           selected: _selectedMethod == method,
@@ -191,7 +207,8 @@ class _AddPaymentPageState extends State<AddPaymentPage> {
                               // Smart auto-select account
                               if (lookupState is LookupLoaded) {
                                 final account = lookupState
-                                    .getDefaultAccountForMethod(method.apiValue);
+                                    .defaultBookingAccountForMethod(
+                                        method.apiValue);
                                 _selectedAccountId = account?.id;
                               }
                             });
@@ -208,7 +225,7 @@ class _AddPaymentPageState extends State<AddPaymentPage> {
                         labelText: 'Account *',
                         prefixIcon: Icon(Icons.account_balance_wallet_outlined),
                       ),
-                      value: _selectedAccountId,
+                      value: selectedAccountId,
                       items: accounts.map((a) {
                         return DropdownMenuItem<int>(
                           value: a.id,

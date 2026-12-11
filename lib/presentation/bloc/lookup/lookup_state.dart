@@ -93,6 +93,38 @@ class LookupLoaded extends LookupState {
     }
   }
 
+  /// Payment methods to offer for bookings, as in the web UI: UPI and Card
+  /// only when an account is set up for them.
+  List<PaymentMethod> get bookingPaymentMethods => [
+        PaymentMethod.cash,
+        if (accounts.any((a) => a.isUpiAccount)) PaymentMethod.upi,
+        if (accounts.any((a) => a.isCardAccount)) PaymentMethod.card,
+        PaymentMethod.bankTransfer,
+      ];
+
+  /// Accounts a payment made by [method] can be credited to.
+  List<AccountModel> accountsForMethod(String method) {
+    switch (method) {
+      case 'cash':
+        return accounts.where((a) => a.accountType == 'cash').toList();
+      case 'upi':
+        return accounts.where((a) => a.isUpiAccount).toList();
+      case 'card':
+        return accounts.where((a) => a.isCardAccount).toList();
+      default:
+        return accounts.where((a) => a.accountType == 'bank').toList();
+    }
+  }
+
+  /// Account to pre-select for [method]: the first match, except for bank
+  /// transfer, where one is picked only if there is a single bank account.
+  AccountModel? defaultBookingAccountForMethod(String method) {
+    final matches = accountsForMethod(method);
+    if (matches.isEmpty) return null;
+    if (method == 'bank_transfer' && matches.length > 1) return null;
+    return matches.first;
+  }
+
   AccountModel? _getFirstBankAccount() {
     try {
       return accounts.firstWhere((a) => a.accountType == 'bank');

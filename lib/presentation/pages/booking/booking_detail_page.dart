@@ -359,8 +359,22 @@ class _BookingDetailContent extends StatelessWidget {
                   if (canAddPayment)
                     Expanded(
                       child: ElevatedButton.icon(
-                        onPressed: () {
-                          context.push('/bookings/${booking.id}/add-payment');
+                        onPressed: () async {
+                          // The add-payment screen has its own bloc; it pops
+                          // with true after a payment, so reload this one.
+                          final paid = await context
+                              .push<bool>('/bookings/${booking.id}/add-payment');
+                          if (paid == true && context.mounted) {
+                            context
+                                .read<BookingDetailBloc>()
+                                .add(RefreshBookingDetail());
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Payment recorded successfully'),
+                                backgroundColor: AppColors.success,
+                              ),
+                            );
+                          }
                         },
                         icon: const Icon(Icons.payment),
                         label: const Text('Add Payment'),
@@ -631,31 +645,30 @@ class _BookingItemTile extends StatelessWidget {
               }).toList(),
             ),
           ],
-          // Show completion status if schedules are loaded
-          if (item.completedCount != null && item.schedulesCount != null) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Icon(
-                  item.completedCount == item.schedulesCount
-                      ? Icons.check_circle
-                      : Icons.schedule,
-                  size: 14,
-                  color: item.completedCount == item.schedulesCount
-                      ? AppColors.success
-                      : AppColors.warning,
+          // Completion status. The detail API sends completed_count but not
+          // schedules_count, and recurring schedules are created day by day,
+          // so measure against the item's total number of poojas.
+          if (item.completedCount != null) ...[
+            Builder(builder: (context) {
+              final total = item.occurrenceCount;
+              final done = item.completedCount!;
+              final allDone = done >= total;
+              final color = allDone ? AppColors.success : AppColors.warning;
+              return Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    Icon(allDone ? Icons.check_circle : Icons.schedule,
+                        size: 14, color: color),
+                    const SizedBox(width: 4),
+                    Text(
+                      '$done/$total completed',
+                      style: AppTextStyles.caption.copyWith(color: color),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 4),
-                Text(
-                  '${item.completedCount}/${item.schedulesCount} completed',
-                  style: AppTextStyles.caption.copyWith(
-                    color: item.completedCount == item.schedulesCount
-                        ? AppColors.success
-                        : AppColors.warning,
-                  ),
-                ),
-              ],
-            ),
+              );
+            }),
           ],
         ],
       ),

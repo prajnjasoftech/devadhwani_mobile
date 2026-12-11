@@ -38,6 +38,9 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
   final _paymentNotesController = TextEditingController();
   String _selectedPaymentMethod = 'cash';
   int? _selectedAccountId;
+  // True once the user picks an account themselves; until then the default
+  // account for the chosen payment method is pre-selected.
+  bool _accountChosenByUser = false;
 
   // Monthly type options
   static const List<Map<String, String>> _monthlyTypes = [
@@ -151,7 +154,13 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
     }
 
     // Validate account if payment is made
-    if (paymentAmount > 0 && _selectedAccountId == null) {
+    final lookupState = context.read<LookupBloc>().state;
+    final accountMatchesMethod = lookupState is! LookupLoaded ||
+        lookupState
+            .accountsForMethod(_selectedPaymentMethod)
+            .any((a) => a.id == _selectedAccountId);
+    if (paymentAmount > 0 &&
+        (_selectedAccountId == null || !accountMatchesMethod)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please select an account for payment'),
@@ -575,9 +584,28 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
       BuildContext context, CreateBookingState state) {
     return BlocBuilder<LookupBloc, LookupState>(
       builder: (context, lookupState) {
+        // Only offer methods with an account behind them, and only the
+        // accounts that match the chosen method (same as the web UI).
+        final methods = lookupState is LookupLoaded
+            ? lookupState.bookingPaymentMethods
+            : const [PaymentMethod.cash, PaymentMethod.bankTransfer];
         final accounts = lookupState is LookupLoaded
-            ? lookupState.accounts
+            ? lookupState.accountsForMethod(_selectedPaymentMethod)
             : <AccountModel>[];
+        if (!_accountChosenByUser &&
+            _selectedAccountId == null &&
+            lookupState is LookupLoaded) {
+          // Pre-select the default account (no setState: read below in
+          // this same build).
+          _selectedAccountId = lookupState
+              .defaultBookingAccountForMethod(_selectedPaymentMethod)
+              ?.id;
+        }
+        // The dropdown asserts that its value is one of its items.
+        final selectedAccountId =
+            accounts.any((a) => a.id == _selectedAccountId)
+                ? _selectedAccountId
+                : null;
 
         final paymentAmount =
             double.tryParse(_paymentAmountController.text) ?? 0;
@@ -662,7 +690,7 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: PaymentMethod.values.map((method) {
+                  children: methods.map((method) {
                     return ChoiceChip(
                       label: Text(method.displayName),
                       selected: _selectedPaymentMethod == method.apiValue,
@@ -671,9 +699,10 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
                           _selectedPaymentMethod = method.apiValue;
                           // Auto-select account
                           if (lookupState is LookupLoaded) {
-                            final account =
-                                lookupState.getDefaultAccountForMethod(method.apiValue);
+                            final account = lookupState
+                                .defaultBookingAccountForMethod(method.apiValue);
                             _selectedAccountId = account?.id;
+                            _accountChosenByUser = false;
                           }
                         });
                       },
@@ -689,7 +718,7 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
                     labelText: paymentAmount > 0 ? 'Account *' : 'Account',
                     prefixIcon: const Icon(Icons.account_balance_wallet_outlined),
                   ),
-                  value: _selectedAccountId,
+                  value: selectedAccountId,
                   items: accounts.map((a) {
                     return DropdownMenuItem<int>(
                       value: a.id,
@@ -709,7 +738,10 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
                     );
                   }).toList(),
                   onChanged: (value) {
-                    setState(() => _selectedAccountId = value);
+                    setState(() {
+                      _selectedAccountId = value;
+                      _accountChosenByUser = true;
+                    });
                   },
                 ),
 

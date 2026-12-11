@@ -75,21 +75,42 @@ class CreateBookingState extends Equatable {
   }) : startDate = startDate ?? DateTime.now();
 
   /// Calculate number of occurrences based on frequency and dates
+  /// Mirrors BookingService::determineScheduleType on the backend so the
+  /// total shown here matches what the server charges. Dates only: the start
+  /// date can carry a time of day (it defaults to DateTime.now()).
   int get occurrences {
-    if (frequency == 'once') return 1;
-    if (endDate == null) return 1;
+    if (frequency == 'once' || endDate == null) return 1;
 
-    final days = endDate!.difference(startDate).inDays + 1;
-    if (days <= 0) return 1;
+    final start = DateTime(startDate.year, startDate.month, startDate.day);
+    final end = DateTime(endDate!.year, endDate!.month, endDate!.day);
+    if (end.isBefore(start)) return 1;
 
     switch (frequency) {
       case 'daily':
-        return days;
+        // Whole days, counted in UTC so DST changes can't shift the result.
+        return DateTime.utc(end.year, end.month, end.day)
+                .difference(DateTime.utc(start.year, start.month, start.day))
+                .inDays +
+            1;
       case 'weekly':
-        return (days / 7).ceil();
+        // Number of times the chosen weekday (0 = Sunday) falls in the range.
+        final weekday = weeklyDay ?? start.weekday % 7;
+        var count = 0;
+        var current = start;
+        while (current.weekday % 7 != weekday && !current.isAfter(end)) {
+          current = DateTime(current.year, current.month, current.day + 1);
+        }
+        while (!current.isAfter(end)) {
+          count++;
+          current = DateTime(current.year, current.month, current.day + 7);
+        }
+        return count < 1 ? 1 : count;
       case 'monthly':
-        // Approximate months
-        return (days / 30).ceil();
+        // Whole months between the dates, plus the first one.
+        var months =
+            (end.year - start.year) * 12 + (end.month - start.month);
+        if (end.day < start.day) months--;
+        return months < 0 ? 1 : months + 1;
       default:
         return 1;
     }
