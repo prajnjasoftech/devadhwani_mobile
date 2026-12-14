@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../core/utils/nakshatra_names.dart';
 
 import '../../shared/enums/booking_status.dart';
 import '../../shared/enums/payment_status.dart';
@@ -83,9 +84,11 @@ class BookingModel extends Equatable {
       contactAddress: json['contact_address'] as String?,
       prasadamRequired: json['prasadam_required'] as bool? ?? false,
       bookingStatus: BookingStatus.fromString(
-          json['booking_status'] as String? ?? 'confirmed'),
+        json['booking_status'] as String? ?? 'confirmed',
+      ),
       paymentStatus: PaymentStatus.fromString(
-          json['payment_status'] as String? ?? 'pending'),
+        json['payment_status'] as String? ?? 'pending',
+      ),
       totalAmount: _parseAmount(json['total_amount']),
       paidAmount: _parseAmount(json['paid_amount']),
       balanceAmount: _parseAmount(json['balance_amount']),
@@ -109,7 +112,8 @@ class BookingModel extends Equatable {
           [],
       payments: (json['payments'] as List<dynamic>?)
               ?.map(
-                  (e) => BookingPaymentModel.fromJson(e as Map<String, dynamic>))
+                (e) => BookingPaymentModel.fromJson(e as Map<String, dynamic>),
+              )
               .toList() ??
           [],
       itemsCount: json['items_count'] as int?,
@@ -244,13 +248,16 @@ class BookingItemModel extends Equatable {
       notes: json['notes'] as String?,
       status: json['status'] as String? ?? 'active',
       beneficiaries: (json['beneficiaries'] as List<dynamic>?)
-              ?.map((e) =>
-                  BookingBeneficiaryModel.fromJson(e as Map<String, dynamic>))
+              ?.map(
+                (e) =>
+                    BookingBeneficiaryModel.fromJson(e as Map<String, dynamic>),
+              )
               .toList() ??
           [],
       schedules: (json['schedules'] as List<dynamic>?)
-              ?.map((e) =>
-                  BookingScheduleModel.fromJson(e as Map<String, dynamic>))
+              ?.map(
+                (e) => BookingScheduleModel.fromJson(e as Map<String, dynamic>),
+              )
               .toList() ??
           [],
       schedulesCount: json['schedules_count'] as int?,
@@ -338,7 +345,8 @@ class BookingBeneficiaryModel extends Equatable {
       bookingItemId: json['booking_item_id'] as int,
       name: json['name'] as String,
       nakshathraId: json['nakshathra_id'] as int?,
-      nakshathraName: json['nakshathra']?['name'] as String?,
+      nakshathraName:
+          malayalamNakshatraName(json['nakshathra']?['name'] as String?),
       nakshathraNameMalayalam: json['nakshathra']?['malayalam_name'] as String?,
       gothram: json['gothram'] as String?,
       notes: json['notes'] as String?,
@@ -402,6 +410,13 @@ class BookingPaymentModel extends Equatable {
   }
 
   @override
-  List<Object?> get props =>
-      [id, bookingId, amount, paymentMethod, paymentDate, referenceNumber, createdAt];
+  List<Object?> get props => [
+        id,
+        bookingId,
+        amount,
+        paymentMethod,
+        paymentDate,
+        referenceNumber,
+        createdAt
+      ];
 }

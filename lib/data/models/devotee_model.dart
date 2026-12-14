@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../core/utils/nakshatra_names.dart';
 
 class DevoteeModel extends Equatable {
   final int id;
@@ -41,12 +42,12 @@ class DevoteeModel extends Equatable {
       // The backend spells it nakshathra_id / nakshathra; the older
       // nakshatra spelling is still accepted.
       nakshatraId: (json['nakshathra_id'] ?? json['nakshatra_id']) as int?,
-      nakshatraName: (json['nakshathra'] ?? json['nakshatra'])?['name']
-              as String? ??
-          json['nakshatra_name'] as String?,
-      nakshatraMalayalamName:
-          (json['nakshathra'] ?? json['nakshatra'])?['malayalam_name']
-              as String?,
+      nakshatraName: malayalamNakshatraName(
+        (json['nakshathra'] ?? json['nakshatra'])?['name'] as String? ??
+            json['nakshatra_name'] as String?,
+      ),
+      nakshatraMalayalamName: (json['nakshathra'] ??
+          json['nakshatra'])?['malayalam_name'] as String?,
       gothram: json['gothram'] as String?,
       notes: json['notes'] as String?,
       bookingsCount: json['bookings_count'] as int?,

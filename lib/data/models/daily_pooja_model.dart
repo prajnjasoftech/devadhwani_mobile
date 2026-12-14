@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../core/utils/nakshatra_names.dart';
 
 class DailyPoojaScheduleModel extends Equatable {
   final int id;
@@ -47,13 +48,14 @@ class DailyPoojaScheduleModel extends Equatable {
           json['pooja']?['name'] as String? ??
           'Pooja',
       deityId: json['deity_id'] as int?,
-      deityName: json['deity_name'] as String? ??
-          json['deity']?['name'] as String?,
+      deityName:
+          json['deity_name'] as String? ?? json['deity']?['name'] as String?,
       beneficiaryName: json['beneficiary_name'] as String? ??
           json['name'] as String? ??
           'Unknown',
-      nakshathra: json['nakshathra'] as String? ??
-          json['nakshatra']?['name'] as String?,
+      nakshathra: malayalamNakshatraName(
+        json['nakshathra'] as String? ?? json['nakshatra']?['name'] as String?,
+      ),
       gotra: json['gotra'] as String?,
       scheduledDate: DateTime.parse(json['scheduled_date'] as String),
       scheduledTime: json['scheduled_time'] as String?,
@@ -121,9 +123,10 @@ class PoojaGroup extends Equatable {
   int get totalCount =>
       deityGroups.fold(0, (sum, g) => sum + g.schedules.length);
 
-  int get completedCount =>
-      deityGroups.fold(
-          0, (sum, g) => sum + g.schedules.where((s) => s.isCompleted).length);
+  int get completedCount => deityGroups.fold(
+        0,
+        (sum, g) => sum + g.schedules.where((s) => s.isCompleted).length,
+      );
 
   bool get isAllCompleted => completedCount == totalCount;
 

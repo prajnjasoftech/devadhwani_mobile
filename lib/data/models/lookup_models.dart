@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../../core/utils/nakshatra_names.dart';
 
 class DeityModel extends Equatable {
   final int id;
@@ -129,7 +130,7 @@ class NakshatraModel extends Equatable {
   factory NakshatraModel.fromJson(Map<String, dynamic> json) {
     return NakshatraModel(
       id: json['id'] as int,
-      name: json['name'] as String,
+      name: malayalamNakshatraName(json['name'] as String)!,
       malayalamName: json['malayalam_name'] as String?,
       index: json['index'] as int?,
     );
