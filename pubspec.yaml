@@ -47,6 +47,7 @@ dependencies:
   # Bluetooth & Printing
   flutter_blue_plus: ^1.31.0
   permission_handler: ^11.3.0
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:

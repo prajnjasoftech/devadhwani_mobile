@@ -24,15 +24,20 @@ class PaginatedResponse<T> extends Equatable {
     T Function(Map<String, dynamic>) fromJsonT,
   ) {
     final dataList = json['data'] as List<dynamic>? ?? [];
+    // Most API list endpoints put the page numbers under "meta"; older
+    // ones put them at the top level.
+    final meta = json['meta'] is Map<String, dynamic>
+        ? json['meta'] as Map<String, dynamic>
+        : json;
 
     return PaginatedResponse(
       data: dataList
           .map((item) => fromJsonT(item as Map<String, dynamic>))
           .toList(),
-      currentPage: json['current_page'] as int? ?? 1,
-      lastPage: json['last_page'] as int? ?? 1,
-      perPage: json['per_page'] as int? ?? 20,
-      total: json['total'] as int? ?? dataList.length,
+      currentPage: (meta['current_page'] as num?)?.toInt() ?? 1,
+      lastPage: (meta['last_page'] as num?)?.toInt() ?? 1,
+      perPage: (meta['per_page'] as num?)?.toInt() ?? 20,
+      total: (meta['total'] as num?)?.toInt() ?? dataList.length,
       nextPageUrl: json['next_page_url'] as String?,
       prevPageUrl: json['prev_page_url'] as String?,
     );

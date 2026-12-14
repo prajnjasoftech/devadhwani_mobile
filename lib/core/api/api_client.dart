@@ -38,7 +38,8 @@ class ApiClient {
   Future<Either<Failure, T>> request<T>({
     required String path,
     required String method,
-    Map<String, dynamic>? data,
+    // A JSON map, or FormData for multipart uploads.
+    Object? data,
     Map<String, dynamic>? queryParameters,
     required T Function(dynamic json) fromJson,
   }) async {
@@ -89,6 +90,21 @@ class ApiClient {
   Future<Either<Failure, T>> post<T>({
     required String path,
     Map<String, dynamic>? data,
+    required T Function(dynamic json) fromJson,
+  }) async {
+    return request(
+      path: path,
+      method: 'POST',
+      data: data,
+      fromJson: fromJson,
+    );
+  }
+
+  /// POST a multipart body (e.g. a form with an image). Dio sets the
+  /// multipart Content-Type and boundary for FormData itself.
+  Future<Either<Failure, T>> postMultipart<T>({
+    required String path,
+    required FormData data,
     required T Function(dynamic json) fromJson,
   }) async {
     return request(
