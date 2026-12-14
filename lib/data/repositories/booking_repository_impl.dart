@@ -4,6 +4,7 @@ import '../../core/error/failures.dart';
 import '../../domain/repositories/booking_repository.dart';
 import '../datasources/remote/booking_remote_datasource.dart';
 import '../models/booking_model.dart';
+import '../models/booking_stats_model.dart';
 import '../models/paginated_response.dart';
 
 class BookingRepositoryImpl implements BookingRepository {
@@ -36,6 +37,11 @@ class BookingRepositoryImpl implements BookingRepository {
   @override
   Future<Either<Failure, BookingModel>> getBooking(int id) async {
     return _remoteDataSource.getBooking(id);
+  }
+
+  @override
+  Future<Either<Failure, BookingStatsModel>> getBookingStats() async {
+    return _remoteDataSource.getBookingStats();
   }
 
   @override

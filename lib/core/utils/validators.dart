@@ -18,6 +18,22 @@ class Validators {
     return null;
   }
 
+  /// Indian mobile number: 10 digits starting with 6-9 (same rule as the web UI).
+  static bool isValidIndianMobile(String value) =>
+      RegExp(r'^[6-9]\d{9}$').hasMatch(value.trim());
+
+  /// Form validator for an Indian mobile number. When [required] is false an
+  /// empty value is allowed, but a non-empty value must still be valid.
+  static String? indianMobile(String? value, {bool required = true}) {
+    if (value == null || value.trim().isEmpty) {
+      return required ? 'Phone number is required' : null;
+    }
+    if (!isValidIndianMobile(value)) {
+      return 'Enter a valid 10-digit mobile number (starting with 6-9)';
+    }
+    return null;
+  }
+
   static String? email(String? value) {
     if (value == null || value.trim().isEmpty) {
       return 'Email is required';

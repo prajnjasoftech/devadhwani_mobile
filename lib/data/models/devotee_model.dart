@@ -38,10 +38,15 @@ class DevoteeModel extends Equatable {
       phone: json['phone'] as String?,
       email: json['email'] as String?,
       address: json['address'] as String?,
-      nakshatraId: json['nakshatra_id'] as int?,
-      nakshatraName: json['nakshatra']?['name'] as String? ??
+      // The backend spells it nakshathra_id / nakshathra; the older
+      // nakshatra spelling is still accepted.
+      nakshatraId: (json['nakshathra_id'] ?? json['nakshatra_id']) as int?,
+      nakshatraName: (json['nakshathra'] ?? json['nakshatra'])?['name']
+              as String? ??
           json['nakshatra_name'] as String?,
-      nakshatraMalayalamName: json['nakshatra']?['malayalam_name'] as String?,
+      nakshatraMalayalamName:
+          (json['nakshathra'] ?? json['nakshatra'])?['malayalam_name']
+              as String?,
       gothram: json['gothram'] as String?,
       notes: json['notes'] as String?,
       bookingsCount: json['bookings_count'] as int?,
@@ -60,7 +65,7 @@ class DevoteeModel extends Equatable {
       'phone': phone,
       'email': email,
       'address': address,
-      'nakshatra_id': nakshatraId,
+      'nakshathra_id': nakshatraId,
       'gothram': gothram,
       'notes': notes,
     };
@@ -135,7 +140,7 @@ class CreateDevoteeRequest {
       if (phone != null) 'phone': phone,
       if (email != null) 'email': email,
       if (address != null) 'address': address,
-      if (nakshatraId != null) 'nakshatra_id': nakshatraId,
+      if (nakshatraId != null) 'nakshathra_id': nakshatraId,
       if (gothram != null) 'gothram': gothram,
       if (notes != null) 'notes': notes,
     };

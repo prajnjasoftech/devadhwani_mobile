@@ -75,21 +75,42 @@ class CreateBookingState extends Equatable {
   }) : startDate = startDate ?? DateTime.now();
 
   /// Calculate number of occurrences based on frequency and dates
+  /// Mirrors BookingService::determineScheduleType on the backend so the
+  /// total shown here matches what the server charges. Dates only: the start
+  /// date can carry a time of day (it defaults to DateTime.now()).
   int get occurrences {
-    if (frequency == 'once') return 1;
-    if (endDate == null) return 1;
+    if (frequency == 'once' || endDate == null) return 1;
 
-    final days = endDate!.difference(startDate).inDays + 1;
-    if (days <= 0) return 1;
+    final start = DateTime(startDate.year, startDate.month, startDate.day);
+    final end = DateTime(endDate!.year, endDate!.month, endDate!.day);
+    if (end.isBefore(start)) return 1;
 
     switch (frequency) {
       case 'daily':
-        return days;
+        // Whole days, counted in UTC so DST changes can't shift the result.
+        return DateTime.utc(end.year, end.month, end.day)
+                .difference(DateTime.utc(start.year, start.month, start.day))
+                .inDays +
+            1;
       case 'weekly':
-        return (days / 7).ceil();
+        // Number of times the chosen weekday (0 = Sunday) falls in the range.
+        final weekday = weeklyDay ?? start.weekday % 7;
+        var count = 0;
+        var current = start;
+        while (current.weekday % 7 != weekday && !current.isAfter(end)) {
+          current = DateTime(current.year, current.month, current.day + 1);
+        }
+        while (!current.isAfter(end)) {
+          count++;
+          current = DateTime(current.year, current.month, current.day + 7);
+        }
+        return count < 1 ? 1 : count;
       case 'monthly':
-        // Approximate months
-        return (days / 30).ceil();
+        // Whole months between the dates, plus the first one.
+        var months =
+            (end.year - start.year) * 12 + (end.month - start.month);
+        if (end.day < start.day) months--;
+        return months < 0 ? 1 : months + 1;
       default:
         return 1;
     }
@@ -106,34 +127,49 @@ class CreateBookingState extends Equatable {
     return totalAmount - (paymentAmount ?? 0);
   }
 
-  /// Check if full payment is made (no balance due)
-  bool get isFullPayment {
-    return (paymentAmount ?? 0) >= totalAmount && totalAmount > 0;
+  /// Reasons contact details are mandatory, matching the backend rule in
+  /// BookingService: a balance is left, the pooja recurs, or prasadam must be
+  /// sent. [payment] overrides [paymentAmount] (the page passes the live
+  /// value of the payment field, which is only synced to the bloc on submit).
+  List<String> contactRequiredReasons([double? payment]) {
+    final paid = payment ?? paymentAmount ?? 0;
+    return [
+      if (totalAmount - paid > 0) 'partial payment',
+      if (frequency != 'once') 'recurring poojas',
+      if (prasadamRequired) 'sending prasadam',
+    ];
   }
 
-  bool get isValid {
-    if (poojaId == null) return false;
-    // Contact info is optional if full payment is made
-    if (!isFullPayment) {
-      if (contactName.isEmpty || contactNumber.length < 10) return false;
-    }
-    if (devoteeRequired && beneficiaries.isEmpty) return false;
-    if (frequency != 'once' && endDate == null) return false;
-    return true;
-  }
+  bool isContactRequired([double? payment]) =>
+      contactRequiredReasons(payment).isNotEmpty;
+
+  bool get isValid => validationError == null;
 
   String? get validationError {
     if (poojaId == null) return 'Please select a pooja';
-    // Contact info is optional if full payment is made
-    if (!isFullPayment) {
-      if (contactName.isEmpty) return 'Contact name is required';
-      if (contactNumber.length < 10) return 'Valid phone number is required';
-    }
     if (devoteeRequired && beneficiaries.isEmpty) {
       return 'Please add at least one devotee';
     }
     if (frequency != 'once' && endDate == null) {
       return 'End date is required for recurring bookings';
+    }
+    if (frequency == 'monthly' &&
+        monthlyType == 'nakshatra' &&
+        (beneficiaries.isEmpty || beneficiaries.first.nakshathraId == null)) {
+      return 'Select the first devotee\'s nakshatra for a nakshatra-based monthly pooja';
+    }
+    final reasons = contactRequiredReasons();
+    if (reasons.isNotEmpty) {
+      if (contactName.trim().isEmpty || contactNumber.trim().isEmpty) {
+        return 'Contact name and number are required for ${reasons.join(', ')}';
+      }
+    }
+    if (contactNumber.trim().isNotEmpty &&
+        !Validators.isValidIndianMobile(contactNumber)) {
+      return 'Enter a valid 10-digit mobile number (starting with 6-9)';
+    }
+    if (prasadamRequired && (contactAddress?.trim().isEmpty ?? true)) {
+      return 'Delivery address is required for sending prasadam';
     }
     return null;
   }

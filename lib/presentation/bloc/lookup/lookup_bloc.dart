@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../data/models/lookup_models.dart';
 import '../../../domain/repositories/lookup_repository.dart';
+import '../../../shared/enums/payment_method.dart';
 
 part 'lookup_event.dart';
 part 'lookup_state.dart';

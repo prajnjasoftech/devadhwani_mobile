@@ -54,10 +54,13 @@ class UpdateDates extends CreateBookingEvent {
   final DateTime? startDate;
   final DateTime? endDate;
 
-  const UpdateDates({this.startDate, this.endDate});
+  /// Set to clear the end date (a null [endDate] means "unchanged").
+  final bool clearEndDate;
+
+  const UpdateDates({this.startDate, this.endDate, this.clearEndDate = false});
 
   @override
-  List<Object?> get props => [startDate, endDate];
+  List<Object?> get props => [startDate, endDate, clearEndDate];
 }
 
 // Weekly day
@@ -204,4 +207,12 @@ class SetPaymentInfo extends CreateBookingEvent {
 class SubmitBooking extends CreateBookingEvent {}
 
 // Reset
-class ResetBookingForm extends CreateBookingEvent {}
+class ResetBookingForm extends CreateBookingEvent {
+  /// Keep contact name, number, email and address ("Same Contact").
+  final bool keepContact;
+
+  const ResetBookingForm({this.keepContact = false});
+
+  @override
+  List<Object?> get props => [keepContact];
+}

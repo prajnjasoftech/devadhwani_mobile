@@ -1,16 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
+import 'package:get_it/get_it.dart';
 
 import '../../../config/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
+import '../../../data/models/booking_model.dart';
 import '../../../data/models/lookup_models.dart';
 import '../../../shared/enums/payment_method.dart';
 import '../../bloc/booking/booking_detail_bloc.dart';
 import '../../bloc/lookup/lookup_bloc.dart';
 import '../../widgets/common/loading_button.dart';
+
+/// What [AddPaymentPage] returns when a payment has been recorded.
+class AddPaymentResult {
+  /// The booking reloaded after the payment (updated balance).
+  final BookingModel booking;
+  final BookingPaymentModel payment;
+
+  const AddPaymentResult(this.booking, this.payment);
+}
+
+/// Opens [AddPaymentPage] for [bookingId] on top of the current screen and
+/// returns the result once a payment is recorded (null if cancelled).
+Future<AddPaymentResult?> openAddPayment(BuildContext context, int bookingId) {
+  return Navigator.of(context).push<AddPaymentResult>(
+    MaterialPageRoute(
+      builder: (_) => BlocProvider(
+        create: (_) =>
+            GetIt.instance<BookingDetailBloc>()..add(LoadBookingDetail(bookingId)),
+        child: AddPaymentPage(bookingId: bookingId),
+      ),
+    ),
+  );
+}
 
 class AddPaymentPage extends StatefulWidget {
   final int bookingId;
@@ -42,7 +66,7 @@ class _AddPaymentPageState extends State<AddPaymentPage> {
     final lookupState = context.read<LookupBloc>().state;
     if (lookupState is LookupLoaded) {
       final account =
-          lookupState.getDefaultAccountForMethod(_selectedMethod.apiValue);
+          lookupState.defaultBookingAccountForMethod(_selectedMethod.apiValue);
       if (account != null) {
         setState(() => _selectedAccountId = account.id);
       }
@@ -59,7 +83,12 @@ class _AddPaymentPageState extends State<AddPaymentPage> {
 
   void _submit() {
     if (_formKey.currentState?.validate() ?? false) {
-      if (_selectedAccountId == null) {
+      final lookupState = context.read<LookupBloc>().state;
+      final validAccount = lookupState is! LookupLoaded ||
+          lookupState
+              .accountsForMethod(_selectedMethod.apiValue)
+              .any((a) => a.id == _selectedAccountId);
+      if (_selectedAccountId == null || !validAccount) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Please select an account'),
@@ -88,7 +117,13 @@ class _AddPaymentPageState extends State<AddPaymentPage> {
     return BlocConsumer<BookingDetailBloc, BookingDetailState>(
       listener: (context, state) {
         if (state is BookingDetailLoaded && state.paymentSuccess) {
-          context.pop();
+          // Hand the result back: the caller (booking detail or the list)
+          // has its own bloc, so it reloads and prints the receipt.
+          Navigator.of(context).pop(
+            state.lastPayment != null
+                ? AddPaymentResult(state.booking, state.lastPayment!)
+                : null,
+          );
         }
       },
       builder: (context, state) {
@@ -99,9 +134,19 @@ class _AddPaymentPageState extends State<AddPaymentPage> {
 
         return BlocBuilder<LookupBloc, LookupState>(
           builder: (context, lookupState) {
+            // Only offer methods with an account behind them, and only the
+            // accounts that match the chosen method (same as the web UI).
+            final methods = lookupState is LookupLoaded
+                ? lookupState.bookingPaymentMethods
+                : const [PaymentMethod.cash, PaymentMethod.bankTransfer];
             final accounts = lookupState is LookupLoaded
-                ? lookupState.accounts
+                ? lookupState.accountsForMethod(_selectedMethod.apiValue)
                 : <AccountModel>[];
+            // The dropdown asserts that its value is one of its items.
+            final selectedAccountId =
+                accounts.any((a) => a.id == _selectedAccountId)
+                    ? _selectedAccountId
+                    : null;
 
             return Scaffold(
               appBar: AppBar(
@@ -181,7 +226,7 @@ class _AddPaymentPageState extends State<AddPaymentPage> {
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: PaymentMethod.values.map((method) {
+                      children: methods.map((method) {
                         return ChoiceChip(
                           label: Text(method.displayName),
                           selected: _selectedMethod == method,
@@ -191,7 +236,8 @@ class _AddPaymentPageState extends State<AddPaymentPage> {
                               // Smart auto-select account
                               if (lookupState is LookupLoaded) {
                                 final account = lookupState
-                                    .getDefaultAccountForMethod(method.apiValue);
+                                    .defaultBookingAccountForMethod(
+                                        method.apiValue);
                                 _selectedAccountId = account?.id;
                               }
                             });
@@ -208,7 +254,7 @@ class _AddPaymentPageState extends State<AddPaymentPage> {
                         labelText: 'Account *',
                         prefixIcon: Icon(Icons.account_balance_wallet_outlined),
                       ),
-                      value: _selectedAccountId,
+                      value: selectedAccountId,
                       items: accounts.map((a) {
                         return DropdownMenuItem<int>(
                           value: a.id,

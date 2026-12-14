@@ -21,6 +21,7 @@ class ApiConfig {
 
   // Booking endpoints
   static const String bookings = '/bookings';
+  static const String bookingStats = '/bookings/stats';
   static String booking(int id) => '/bookings/$id';
   static String bookingPayments(int id) => '/bookings/$id/payments';
 

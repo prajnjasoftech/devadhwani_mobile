@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../../../data/models/booking_model.dart';
+import '../../../shared/enums/payment_status.dart';
 import '../esc_pos_generator.dart';
 
 /// Generates booking receipt for thermal printer
@@ -41,7 +42,7 @@ class BookingReceipt {
     // Booking details
     gen.keyValue('Booking No', booking.bookingNumber);
     gen.keyValue('Date', booking.bookingDateFormatted ?? booking.bookingDate ?? '');
-    gen.keyValue('Name', booking.contactName);
+    gen.keyValue('Name', booking.displayContactName);
     gen.keyValue('Phone', booking.contactNumber ?? '-');
     gen.hr();
 
@@ -100,9 +101,9 @@ class BookingReceipt {
 
     // Payment status
     gen.align(TextAlign.center);
-    if (booking.paymentStatus.name == 'paid') {
+    if (booking.paymentStatus == PaymentStatus.paid) {
       gen.bold(true).textLn('** PAID IN FULL **').bold(false);
-    } else if (booking.paymentStatus.name == 'partially_paid') {
+    } else if (booking.paymentStatus == PaymentStatus.partiallyPaid) {
       gen.textLn('PARTIALLY PAID');
     } else {
       gen.textLn('PAYMENT PENDING');

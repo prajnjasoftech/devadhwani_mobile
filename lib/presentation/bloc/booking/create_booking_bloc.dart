@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/utils/validators.dart';
 import '../../../data/models/booking_model.dart';
 import '../../../data/models/devotee_model.dart';
 import '../../../domain/repositories/booking_repository.dart';
@@ -49,8 +50,8 @@ class CreateBookingBloc extends Bloc<CreateBookingEvent, CreateBookingState> {
       poojaName: event.poojaName,
       unitAmount: event.unitAmount,
       devoteeRequired: event.devoteeRequired,
-      // Reset beneficiaries if devotee is no longer required
-      beneficiaries: event.devoteeRequired ? state.beneficiaries : [],
+      // Keep devotees already added: they are optional (not forbidden) for
+      // poojas that don't require them, and still count towards the total.
     ));
   }
 
@@ -85,9 +86,19 @@ class CreateBookingBloc extends Bloc<CreateBookingEvent, CreateBookingState> {
     UpdateDates event,
     Emitter<CreateBookingState> emit,
   ) {
+    // Moving the start date past the current end date would make the range
+    // invalid (the backend requires end_date >= start_date), so drop the end
+    // date and let the user pick it again.
+    final newStart = event.startDate ?? state.startDate;
+    final newEnd = event.endDate ?? state.endDate;
+    final endBeforeStart = newEnd != null &&
+        DateTime(newEnd.year, newEnd.month, newEnd.day)
+            .isBefore(DateTime(newStart.year, newStart.month, newStart.day));
+
     emit(state.copyWith(
       startDate: event.startDate,
       endDate: event.endDate,
+      clearEndDate: event.clearEndDate || endBeforeStart,
     ));
   }
 
@@ -123,7 +134,8 @@ class CreateBookingBloc extends Bloc<CreateBookingEvent, CreateBookingState> {
     SearchDevotees event,
     Emitter<CreateBookingState> emit,
   ) async {
-    if (event.query.length < 2) {
+    // The backend's /devotees/search only answers from 3 characters.
+    if (event.query.trim().length < 3) {
       emit(state.copyWith(
         devoteeSearchResults: [],
         isSearchingDevotees: false,
@@ -296,6 +308,13 @@ class CreateBookingBloc extends Bloc<CreateBookingEvent, CreateBookingState> {
     ResetBookingForm event,
     Emitter<CreateBookingState> emit,
   ) {
-    emit(CreateBookingState());
+    emit(event.keepContact
+        ? CreateBookingState(
+            contactName: state.contactName,
+            contactNumber: state.contactNumber,
+            contactEmail: state.contactEmail,
+            contactAddress: state.contactAddress,
+          )
+        : CreateBookingState());
   }
 }

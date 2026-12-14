@@ -76,15 +76,16 @@ class BookingModel extends Equatable {
       bookingNumber: json['booking_number'] as String,
       bookingDate: json['booking_date'] as String?,
       bookingDateFormatted: json['booking_date_formatted'] as String?,
-      contactName: json['contact_name'] as String,
+      // contact_name is nullable on the backend (optional for fully paid bookings)
+      contactName: json['contact_name'] as String? ?? '',
       contactNumber: json['contact_number'] as String?,
       contactEmail: json['contact_email'] as String?,
       contactAddress: json['contact_address'] as String?,
       prasadamRequired: json['prasadam_required'] as bool? ?? false,
       bookingStatus: BookingStatus.fromString(
-          json['booking_status'] as String? ?? 'pending'),
+          json['booking_status'] as String? ?? 'confirmed'),
       paymentStatus: PaymentStatus.fromString(
-          json['payment_status'] as String? ?? 'unpaid'),
+          json['payment_status'] as String? ?? 'pending'),
       totalAmount: _parseAmount(json['total_amount']),
       paidAmount: _parseAmount(json['paid_amount']),
       balanceAmount: _parseAmount(json['balance_amount']),
@@ -128,7 +129,12 @@ class BookingModel extends Equatable {
 
   int get itemCount => itemsCount ?? items.length;
 
-  bool get isCancelled => cancelledAt != null;
+  /// Contact name for display; '-' when the booking has none.
+  String get displayContactName =>
+      contactName.trim().isEmpty ? '-' : contactName;
+
+  bool get isCancelled =>
+      bookingStatus == BookingStatus.cancelled || cancelledAt != null;
 
   @override
   List<Object?> get props => [
@@ -161,6 +167,8 @@ class BookingItemModel extends Equatable {
   final String? frequencyLabel;
   final String? monthlyType;
   final int? monthlyDay;
+  final String? scheduleLabel;
+  final int quantity;
   final double unitAmount;
   final int beneficiaryCount;
   final int occurrenceCount;
@@ -191,6 +199,8 @@ class BookingItemModel extends Equatable {
     this.frequencyLabel,
     this.monthlyType,
     this.monthlyDay,
+    this.scheduleLabel,
+    this.quantity = 1,
     required this.unitAmount,
     this.beneficiaryCount = 1,
     this.occurrenceCount = 1,
@@ -223,6 +233,8 @@ class BookingItemModel extends Equatable {
       frequencyLabel: json['frequency_label'] as String?,
       monthlyType: json['monthly_type'] as String?,
       monthlyDay: json['monthly_day'] as int?,
+      scheduleLabel: json['schedule_label'] as String?,
+      quantity: (json['quantity'] as num?)?.toInt() ?? 1,
       unitAmount: _parseAmount(json['unit_amount']),
       beneficiaryCount: json['beneficiary_count'] as int? ?? 1,
       occurrenceCount: json['occurrence_count'] as int? ?? 1,

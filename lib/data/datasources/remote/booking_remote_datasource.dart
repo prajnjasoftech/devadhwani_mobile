@@ -4,6 +4,7 @@ import '../../../config/api_config.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/error/failures.dart';
 import '../../models/booking_model.dart';
+import '../../models/booking_stats_model.dart';
 import '../../models/paginated_response.dart';
 
 abstract class BookingRemoteDataSource {
@@ -18,6 +19,8 @@ abstract class BookingRemoteDataSource {
   });
 
   Future<Either<Failure, BookingModel>> getBooking(int id);
+
+  Future<Either<Failure, BookingStatsModel>> getBookingStats();
 
   Future<Either<Failure, BookingModel>> createBooking(
       Map<String, dynamic> data);
@@ -56,7 +59,7 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
       queryParams['search'] = search;
     }
     if (status != null && status.isNotEmpty) {
-      queryParams['status'] = status;
+      queryParams['booking_status'] = status;
     }
     if (paymentStatus != null && paymentStatus.isNotEmpty) {
       queryParams['payment_status'] = paymentStatus;
@@ -87,6 +90,15 @@ class BookingRemoteDataSourceImpl implements BookingRemoteDataSource {
         final bookingData = data['data'] ?? data;
         return BookingModel.fromJson(bookingData as Map<String, dynamic>);
       },
+    );
+  }
+
+  @override
+  Future<Either<Failure, BookingStatsModel>> getBookingStats() async {
+    return _apiClient.get(
+      path: ApiConfig.bookingStats,
+      fromJson: (json) =>
+          BookingStatsModel.fromJson(json as Map<String, dynamic>),
     );
   }
 

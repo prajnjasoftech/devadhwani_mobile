@@ -18,6 +18,9 @@ class BookingListLoaded extends BookingListState {
   final String? search;
   final String? status;
   final String? paymentStatus;
+  final String? dateFrom;
+  final String? dateTo;
+  final BookingStatsModel? stats;
 
   const BookingListLoaded({
     required this.bookings,
@@ -26,12 +29,17 @@ class BookingListLoaded extends BookingListState {
     this.search,
     this.status,
     this.paymentStatus,
+    this.dateFrom,
+    this.dateTo,
+    this.stats,
   });
 
   bool get hasFilters =>
       (search != null && search!.isNotEmpty) ||
       (status != null && status!.isNotEmpty) ||
-      (paymentStatus != null && paymentStatus!.isNotEmpty);
+      (paymentStatus != null && paymentStatus!.isNotEmpty) ||
+      (dateFrom != null && dateFrom!.isNotEmpty) ||
+      (dateTo != null && dateTo!.isNotEmpty);
 
   BookingListLoaded copyWith({
     PaginatedResponse<BookingModel>? bookings,
@@ -48,6 +56,9 @@ class BookingListLoaded extends BookingListState {
       search: search ?? this.search,
       status: status ?? this.status,
       paymentStatus: paymentStatus ?? this.paymentStatus,
+      dateFrom: dateFrom,
+      dateTo: dateTo,
+      stats: stats,
     );
   }
 
@@ -59,6 +70,9 @@ class BookingListLoaded extends BookingListState {
         search,
         status,
         paymentStatus,
+        dateFrom,
+        dateTo,
+        stats,
       ];
 }
 

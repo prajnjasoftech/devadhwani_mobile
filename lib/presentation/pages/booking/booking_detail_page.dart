@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:get_it/get_it.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../config/theme/app_theme.dart';
-import '../../../core/printing/printing.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../data/models/booking_model.dart';
 import '../../../shared/enums/payment_method.dart';
@@ -12,62 +9,19 @@ import '../../bloc/auth/auth_bloc.dart';
 import '../../bloc/booking/booking_detail_bloc.dart';
 import '../../widgets/common/error_state.dart';
 import '../../widgets/common/loading_shimmer.dart';
+import '../../widgets/booking/receipt_printer.dart';
 import '../../widgets/common/status_badge.dart';
+import 'add_payment_page.dart';
+import 'edit_booking_page.dart';
 
 class BookingDetailPage extends StatelessWidget {
   final int bookingId;
 
   const BookingDetailPage({super.key, required this.bookingId});
 
-  Future<void> _printBookingReceipt(BuildContext context, BookingModel booking) async {
-    final printerService = GetIt.instance<PrinterService>();
-
-    if (!printerService.isConnected) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Printer not connected. Go to Settings to connect.'),
-          backgroundColor: AppColors.warning,
-          action: SnackBarAction(
-            label: 'Settings',
-            onPressed: () {
-              context.push('/settings/printer');
-            },
-          ),
-        ),
-      );
-      return;
-    }
-
-    final user = context.read<AuthBloc>().currentUser;
-    final templeName = user?.temple?.name ?? 'Temple';
-    final templeAddress = user?.temple?.address;
-    final templePhone = user?.temple?.phone;
-
-    final receipt = BookingReceipt(
-      booking: booking,
-      templeName: templeName,
-      templeAddress: templeAddress,
-      templePhone: templePhone,
-    );
-
-    final bytes = receipt.generate();
-    final success = await printerService.printBytes(bytes);
-
-    if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Booking receipt printed successfully'),
-          backgroundColor: AppColors.success,
-        ),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to print. Check printer connection.'),
-          backgroundColor: AppColors.error,
-        ),
-      );
-    }
+  Future<void> _printBookingReceipt(
+      BuildContext context, BookingModel booking) async {
+    await ReceiptPrinter.printBooking(context, booking);
   }
 
   Future<void> _printPaymentReceipt(
@@ -75,55 +29,7 @@ class BookingDetailPage extends StatelessWidget {
     BookingModel booking,
     BookingPaymentModel payment,
   ) async {
-    final printerService = GetIt.instance<PrinterService>();
-
-    if (!printerService.isConnected) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Printer not connected. Go to Settings to connect.'),
-          backgroundColor: AppColors.warning,
-          action: SnackBarAction(
-            label: 'Settings',
-            onPressed: () {
-              context.push('/settings/printer');
-            },
-          ),
-        ),
-      );
-      return;
-    }
-
-    final user = context.read<AuthBloc>().currentUser;
-    final templeName = user?.temple?.name ?? 'Temple';
-    final templeAddress = user?.temple?.address;
-    final templePhone = user?.temple?.phone;
-
-    final receipt = PaymentReceipt(
-      booking: booking,
-      payment: payment,
-      templeName: templeName,
-      templeAddress: templeAddress,
-      templePhone: templePhone,
-    );
-
-    final bytes = receipt.generate();
-    final success = await printerService.printBytes(bytes);
-
-    if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Payment receipt printed successfully'),
-          backgroundColor: AppColors.success,
-        ),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to print. Check printer connection.'),
-          backgroundColor: AppColors.error,
-        ),
-      );
-    }
+    await ReceiptPrinter.printPayment(context, booking, payment);
   }
 
   @override
@@ -135,10 +41,28 @@ class BookingDetailPage extends StatelessWidget {
           BlocBuilder<BookingDetailBloc, BookingDetailState>(
             builder: (context, state) {
               if (state is BookingDetailLoaded) {
-                return IconButton(
-                  icon: const Icon(Icons.print),
-                  tooltip: 'Print Receipt',
-                  onPressed: () => _printBookingReceipt(context, state.booking),
+                final canEdit = !state.booking.isCancelled &&
+                    (context
+                            .read<AuthBloc>()
+                            .currentUser
+                            ?.hasPermission('bookings.update') ??
+                        false);
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (canEdit)
+                      IconButton(
+                        icon: const Icon(Icons.edit_outlined),
+                        tooltip: 'Edit Booking',
+                        onPressed: () => openEditBooking(context),
+                      ),
+                    IconButton(
+                      icon: const Icon(Icons.print),
+                      tooltip: 'Print Receipt',
+                      onPressed: () =>
+                          _printBookingReceipt(context, state.booking),
+                    ),
+                  ],
                 );
               }
               return const SizedBox.shrink();
@@ -154,6 +78,14 @@ class BookingDetailPage extends StatelessWidget {
       ),
       body: BlocConsumer<BookingDetailBloc, BookingDetailState>(
         listener: (context, state) {
+          if (state is BookingDetailLoaded && state.updateSuccess) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Booking updated successfully'),
+                backgroundColor: AppColors.success,
+              ),
+            );
+          }
           if (state is BookingDetailLoaded && state.paymentSuccess) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
@@ -221,7 +153,9 @@ class _BookingDetailContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = context.watch<AuthBloc>().currentUser;
     // Show Add Payment button if balance > 0 and user has booking permission
-    final canAddPayment = booking.balanceAmount > 0 &&
+    // The backend refuses payments on cancelled bookings.
+    final canAddPayment = !booking.isCancelled &&
+        booking.balanceAmount > 0 &&
         (user?.hasPermission('bookings.update') ??
          user?.hasPermission('bookings.create') ??
          user?.hasPermission('booking.payment') ?? true);
@@ -251,7 +185,7 @@ class _BookingDetailContent extends StatelessWidget {
                     _InfoRow(
                       icon: Icons.person,
                       label: 'Name',
-                      value: booking.contactName,
+                      value: booking.displayContactName,
                     ),
                     _InfoRow(
                       icon: Icons.phone,
@@ -359,8 +293,25 @@ class _BookingDetailContent extends StatelessWidget {
                   if (canAddPayment)
                     Expanded(
                       child: ElevatedButton.icon(
-                        onPressed: () {
-                          context.push('/bookings/${booking.id}/add-payment');
+                        onPressed: () async {
+                          // The add-payment screen has its own bloc; reload
+                          // this one and print the receipt, as the web does.
+                          final result =
+                              await openAddPayment(context, booking.id);
+                          if (result != null && context.mounted) {
+                            context
+                                .read<BookingDetailBloc>()
+                                .add(RefreshBookingDetail());
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Payment recorded successfully'),
+                                backgroundColor: AppColors.success,
+                              ),
+                            );
+                            await ReceiptPrinter.printPayment(
+                                context, result.booking, result.payment,
+                                auto: true);
+                          }
                         },
                         icon: const Icon(Icons.payment),
                         label: const Text('Add Payment'),
@@ -615,6 +566,16 @@ class _BookingItemTile extends StatelessWidget {
               ],
             ],
           ),
+          if (item.isRecurring && item.scheduleLabel != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              item.scheduleLabel!,
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
           if (item.beneficiaries.isNotEmpty) ...[
             const SizedBox(height: 8),
             Wrap(
@@ -622,7 +583,9 @@ class _BookingItemTile extends StatelessWidget {
               runSpacing: 4,
               children: item.beneficiaries.map((b) {
                 return Chip(
-                  label: Text(b.name),
+                  label: Text(b.nakshathraNameMalayalam != null
+                      ? '${b.name} (${b.nakshathraNameMalayalam})'
+                      : b.name),
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   labelStyle: const TextStyle(fontSize: 11),
@@ -631,30 +594,69 @@ class _BookingItemTile extends StatelessWidget {
               }).toList(),
             ),
           ],
-          // Show completion status if schedules are loaded
-          if (item.completedCount != null && item.schedulesCount != null) ...[
+          // Completion status. The detail API sends completed_count but not
+          // schedules_count, and recurring schedules are created day by day,
+          // so measure against the item's total number of poojas.
+          if (item.completedCount != null) ...[
+            Builder(builder: (context) {
+              final total = item.occurrenceCount;
+              final done = item.completedCount!;
+              final allDone = done >= total;
+              final color = allDone ? AppColors.success : AppColors.warning;
+              return Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Row(
+                  children: [
+                    Icon(allDone ? Icons.check_circle : Icons.schedule,
+                        size: 14, color: color),
+                    const SizedBox(width: 4),
+                    Text(
+                      '$done/$total completed',
+                      style: AppTextStyles.caption.copyWith(color: color),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+          // Scheduled dates (web parity): pending, completed or cancelled
+          if (item.schedules.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Row(
-              children: [
-                Icon(
-                  item.completedCount == item.schedulesCount
-                      ? Icons.check_circle
-                      : Icons.schedule,
-                  size: 14,
-                  color: item.completedCount == item.schedulesCount
-                      ? AppColors.success
-                      : AppColors.warning,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '${item.completedCount}/${item.schedulesCount} completed',
-                  style: AppTextStyles.caption.copyWith(
-                    color: item.completedCount == item.schedulesCount
-                        ? AppColors.success
-                        : AppColors.warning,
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: item.schedules.map((sch) {
+                final (color, icon) = switch (sch.status) {
+                  'completed' => (AppColors.success, Icons.check_circle),
+                  'cancelled' => (AppColors.textHint, Icons.cancel_outlined),
+                  _ => (AppColors.info, Icons.schedule),
+                };
+                return Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: color.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(6),
                   ),
-                ),
-              ],
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(icon, size: 12, color: color),
+                      const SizedBox(width: 4),
+                      Text(
+                        sch.scheduledDateFormatted ?? sch.scheduledDate,
+                        style: AppTextStyles.caption.copyWith(
+                          color: color,
+                          fontSize: 11,
+                          decoration: sch.status == 'cancelled'
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
             ),
           ],
         ],

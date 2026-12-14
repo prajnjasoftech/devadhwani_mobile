@@ -54,7 +54,7 @@ class _DevoteeAutocompleteFieldState extends State<DevoteeAutocompleteField> {
   void _onSearchChanged(String query) {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 300), () {
-      if (query.length >= 2) {
+      if (query.length >= 3) {
         context.read<CreateBookingBloc>().add(SearchDevotees(query));
         setState(() => _showDropdown = true);
       } else {
@@ -87,7 +87,7 @@ class _DevoteeAutocompleteFieldState extends State<DevoteeAutocompleteField> {
               focusNode: _focusNode,
               decoration: InputDecoration(
                 labelText: 'Search Devotee',
-                hintText: 'Type name to search...',
+                hintText: 'Type 3+ letters to search...',
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: state.isSearchingDevotees
                     ? const Padding(
@@ -169,7 +169,7 @@ class _DevoteeAutocompleteFieldState extends State<DevoteeAutocompleteField> {
             if (_showDropdown &&
                 state.devoteeSearchResults.isEmpty &&
                 !state.isSearchingDevotees &&
-                _controller.text.length >= 2)
+                _controller.text.length >= 3)
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(

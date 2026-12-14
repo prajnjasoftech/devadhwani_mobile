@@ -7,10 +7,14 @@ enum PaymentStatus {
   partiallyPaid,
   paid;
 
+  /// Parses the API value. The backend sends `pending` / `partial` / `paid`;
+  /// the older `unpaid` / `partially_paid` spellings are still accepted.
   static PaymentStatus fromString(String status) {
     switch (status.toLowerCase()) {
+      case 'pending':
       case 'unpaid':
         return PaymentStatus.unpaid;
+      case 'partial':
       case 'partially_paid':
       case 'partiallypaid':
         return PaymentStatus.partiallyPaid;
@@ -18,6 +22,18 @@ enum PaymentStatus {
         return PaymentStatus.paid;
       default:
         return PaymentStatus.unpaid;
+    }
+  }
+
+  /// Value the backend uses for `payment_status` (filters, comparisons).
+  String get apiValue {
+    switch (this) {
+      case PaymentStatus.unpaid:
+        return 'pending';
+      case PaymentStatus.partiallyPaid:
+        return 'partial';
+      case PaymentStatus.paid:
+        return 'paid';
     }
   }
 
