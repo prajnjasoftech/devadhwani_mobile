@@ -15,11 +15,13 @@ import 'data/repositories/auth_repository_impl.dart';
 import 'data/repositories/booking_repository_impl.dart';
 import 'data/repositories/daily_pooja_repository_impl.dart';
 import 'data/repositories/dashboard_repository_impl.dart';
+import 'data/datasources/remote/deity_remote_datasource.dart';
 import 'data/datasources/remote/devotee_remote_datasource.dart';
 import 'data/datasources/remote/donation_remote_datasource.dart';
 import 'data/datasources/remote/purchase_remote_datasource.dart';
 import 'data/datasources/remote/expense_remote_datasource.dart';
 import 'data/datasources/remote/report_remote_datasource.dart';
+import 'data/repositories/deity_repository_impl.dart';
 import 'data/repositories/devotee_repository_impl.dart';
 import 'data/repositories/donation_repository_impl.dart';
 import 'data/repositories/purchase_repository_impl.dart';
@@ -30,6 +32,7 @@ import 'domain/repositories/auth_repository.dart';
 import 'domain/repositories/booking_repository.dart';
 import 'domain/repositories/daily_pooja_repository.dart';
 import 'domain/repositories/dashboard_repository.dart';
+import 'domain/repositories/deity_repository.dart';
 import 'domain/repositories/devotee_repository.dart';
 import 'domain/repositories/donation_repository.dart';
 import 'domain/repositories/lookup_repository.dart';
@@ -42,6 +45,7 @@ import 'presentation/bloc/booking/booking_list_bloc.dart';
 import 'presentation/bloc/booking/create_booking_bloc.dart';
 import 'presentation/bloc/daily_pooja/daily_pooja_bloc.dart';
 import 'presentation/bloc/dashboard/dashboard_bloc.dart';
+import 'presentation/bloc/deity/deity_list_bloc.dart';
 import 'presentation/bloc/devotee/devotee_bloc.dart';
 import 'presentation/bloc/donation/donation_bloc.dart';
 import 'presentation/bloc/lookup/lookup_bloc.dart';
@@ -103,6 +107,10 @@ Future<void> init() async {
     () => LookupRemoteDataSourceImpl(apiClient: sl()),
   );
 
+  sl.registerLazySingleton<DeityRemoteDataSource>(
+    () => DeityRemoteDataSourceImpl(apiClient: sl()),
+  );
+
   sl.registerLazySingleton<DevoteeRemoteDataSource>(
     () => DevoteeRemoteDataSourceImpl(apiClient: sl()),
   );
@@ -145,6 +153,10 @@ Future<void> init() async {
 
   sl.registerLazySingleton<LookupRepository>(
     () => LookupRepositoryImpl(remoteDataSource: sl()),
+  );
+
+  sl.registerLazySingleton<DeityRepository>(
+    () => DeityRepositoryImpl(remoteDataSource: sl()),
   );
 
   sl.registerLazySingleton<DevoteeRepository>(
@@ -199,6 +211,10 @@ Future<void> init() async {
 
   sl.registerFactory<LookupBloc>(
     () => LookupBloc(repository: sl()),
+  );
+
+  sl.registerFactory<DeityListBloc>(
+    () => DeityListBloc(repository: sl()),
   );
 
   sl.registerFactory<DevoteeBloc>(

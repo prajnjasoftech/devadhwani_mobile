@@ -19,6 +19,7 @@ This is the Flutter mobile app for **Devadhwani** - a temple management and pooj
 | Calendar | Placeholder | Calendar with date selection |
 | Reports | Done | Daily reports |
 | Settings | Done | Master data, user management, app settings |
+| Deities | Done | Settings > Deities: list, search, type filter, add/edit with image, delete |
 
 ## Navigation Structure
 
@@ -224,7 +225,7 @@ Android requires cleartext traffic enabled in `android/app/src/main/AndroidManif
 ## Pending Implementation
 1. **Accounts Page** - Currently placeholder, needs actual accounts list and ledger
 2. **Calendar Page** - Has calendar widget, needs API integration for pooja schedule
-3. **Settings Sub-pages** - Deities, Poojas, Employees, Users, Roles, Temple Settings are placeholders
+3. **Settings Sub-pages** - Poojas, Employees, Users, Roles, Temple Settings are placeholders (Deities is done)
 
 ## Adding New Features
 1. Create model in `data/models/`

@@ -36,6 +36,10 @@ class ApiConfig {
   static const String nakshathras = '/nakshathras';
   static const String accountsAll = '/accounts/all';
 
+  // Deity management endpoints (Settings > Deities)
+  static const String deityList = '/deities';
+  static String deity(int id) => '/deities/$id';
+
   // Devotee endpoints
   static const String devotees = '/devotees';
   static String devotee(int id) => '/devotees/$id';

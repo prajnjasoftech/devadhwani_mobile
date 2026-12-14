@@ -9,6 +9,8 @@ import '../../presentation/bloc/booking/booking_list_bloc.dart';
 import '../../presentation/bloc/booking/create_booking_bloc.dart';
 import '../../presentation/bloc/daily_pooja/daily_pooja_bloc.dart';
 import '../../presentation/bloc/dashboard/dashboard_bloc.dart';
+import '../../presentation/bloc/deity/deity_form_cubit.dart';
+import '../../presentation/bloc/deity/deity_list_bloc.dart';
 import '../../presentation/bloc/devotee/devotee_bloc.dart';
 import '../../presentation/bloc/donation/donation_bloc.dart';
 import '../../presentation/bloc/lookup/lookup_bloc.dart';
@@ -23,6 +25,8 @@ import '../../presentation/pages/booking/booking_detail_page.dart';
 import '../../presentation/pages/booking/booking_list_page.dart';
 import '../../presentation/pages/booking/create_booking_page.dart';
 import '../../presentation/pages/daily_pooja/daily_pooja_page.dart';
+import '../../presentation/pages/deity/deity_form_page.dart';
+import '../../presentation/pages/deity/deity_list_page.dart';
 import '../../presentation/pages/devotee/devotee_list_page.dart';
 import '../../presentation/pages/donation/donation_list_page.dart';
 import '../../presentation/pages/accounts/accounts_page.dart';
@@ -239,12 +243,36 @@ class AppRouter {
                 name: 'printer-settings',
                 builder: (context, state) => const PrinterSettingsPage(),
               ),
-              // Placeholder routes for settings pages (to be implemented)
               GoRoute(
                 path: 'deities',
                 name: 'deities-settings',
-                builder: (context, state) => const _PlaceholderPage(title: 'Deities'),
+                builder: (context, state) => BlocProvider(
+                  create: (_) => sl<DeityListBloc>(),
+                  child: const DeityListPage(),
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    name: 'deity-create',
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => DeityFormCubit(repository: sl()),
+                      child: const DeityFormPage(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':id/edit',
+                    name: 'deity-edit',
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => DeityFormCubit(
+                        repository: sl(),
+                        deityId: int.parse(state.pathParameters['id']!),
+                      )..load(),
+                      child: const DeityFormPage(),
+                    ),
+                  ),
+                ],
               ),
+              // Placeholder routes for settings pages (to be implemented)
               GoRoute(
                 path: 'poojas',
                 name: 'poojas-settings',
