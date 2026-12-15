@@ -11,8 +11,8 @@ This is the Flutter mobile app for **Devadhwani** - a temple management and pooj
 | Module | Status | Description |
 |--------|--------|-------------|
 | Authentication | Done | Login with contact_number + password |
-| Dashboard | Done | Monthly financial stats (Income, Expense, Net, Pending) |
-| Bookings | Done | List, create, view details, add payments |
+| Dashboard | Done | Monthly financial stats + charts (Income, Expense, Net, Pending) |
+| Bookings | Done | List, create, view details, add payments, print receipts |
 | Daily Poojas | Done | Today's poojas list |
 | Transactions | Done | Groups Bookings, Donations, Purchases, Expenses |
 | Accounts | Placeholder | Accounts & Ledger |
@@ -20,6 +20,7 @@ This is the Flutter mobile app for **Devadhwani** - a temple management and pooj
 | Reports | Done | Daily reports |
 | Settings | Done | Master data, user management, app settings |
 | Deities | Done | Settings > Deities: list, search, type filter, add/edit with image, delete |
+| Printing | Done | Bluetooth thermal printer support with receipt PDF generation |
 
 ## Navigation Structure
 
@@ -115,18 +116,24 @@ This is the Flutter mobile app for **Devadhwani** - a temple management and pooj
 lib/
 ├── config/          # API endpoints, theme, routes
 ├── core/            # API client, storage, errors, utils
+│   ├── printing/    # Bluetooth printer service, ESC/POS generator
+│   └── utils/       # Nakshatra names, formatters
 ├── data/            # Models, datasources, repository implementations
 ├── domain/          # Repository interfaces (abstractions)
 ├── presentation/    # BLoCs, pages, widgets
 │   ├── bloc/        # All BLoCs
-│   └── pages/
-│       ├── home/           # HomePage with stats + menu grid
-│       ├── shell/          # MainShell with bottom nav + FAB
-│       ├── transactions/   # TransactionsPage (grouped)
-│       ├── accounts/       # AccountsPage
-│       ├── calendar/       # CalendarPage
-│       ├── settings/       # SettingsPage
-│       └── ...
+│   ├── pages/
+│   │   ├── home/           # HomePage with stats + menu grid
+│   │   ├── dashboard/      # DashboardPage with charts
+│   │   ├── shell/          # MainShell with bottom nav + FAB
+│   │   ├── transactions/   # TransactionsPage (grouped)
+│   │   ├── accounts/       # AccountsPage
+│   │   ├── calendar/       # CalendarPage
+│   │   ├── settings/       # SettingsPage, PrinterSettingsPage
+│   │   └── ...
+│   └── widgets/
+│       ├── booking/        # Receipt PDF, receipt printer
+│       └── common/         # Printer alert, shared widgets
 └── shared/          # Enums, constants
 ```
 
@@ -199,6 +206,13 @@ C:\Users\rdvar\flutter\bin\flutter build apk --release
 
 APK output: `build\app\outputs\flutter-apk\app-release.apk`
 
+### APK Naming Convention
+Rename APK to: `devadhwani_release_#.apk` where `#` is an incrementing number.
+
+| Build | Filename | Notes |
+|-------|----------|-------|
+| 1 | `devadhwani_release_1.apk` | UI theme, charts, printer fixes |
+
 ## Configuration
 
 ### API URL
@@ -221,6 +235,62 @@ Android requires cleartext traffic enabled in `android/app/src/main/AndroidManif
 - `lib/presentation/pages/home/home_page.dart` - Home screen with stats + menu
 - `lib/presentation/pages/shell/main_shell.dart` - Bottom nav + FAB
 - `lib/data/models/dashboard_stats_model.dart` - Dashboard stats models
+- `lib/core/printing/printer_service.dart` - Bluetooth printer connection and printing
+- `lib/core/printing/esc_pos_generator.dart` - ESC/POS command generator for thermal printers
+- `lib/presentation/widgets/booking/receipt_pdf.dart` - PDF receipt generation
+- `lib/presentation/pages/dashboard/widgets/dashboard_charts.dart` - Dashboard charts
+- `lib/core/utils/nakshatra_names.dart` - Malayalam nakshatra name mappings
+
+## Branding & Theme
+- **App Icon:** Devadhwani logo (all platforms)
+- **Logo:** `assets/images/logo.png`
+- **Fonts:** Inter (UI), NotoSansMalayalam (regional text)
+- **Theme:** Saffron/temple theme matching the web app
+
+## Malayalam Nakshatra Support
+Booking beneficiaries can have nakshatras displayed in Malayalam script.
+- Mapping utility: `lib/core/utils/nakshatra_names.dart`
+- Supports all 27 nakshatras with Malayalam names
+
+## Dashboard Charts
+The dashboard includes visual charts for financial data:
+- **Income vs Expense** - Bar chart comparing monthly income and expenses
+- **Category Breakdown** - Pie chart showing income by category (Bookings, Donations, etc.)
+- Charts are implemented in `lib/presentation/pages/dashboard/widgets/dashboard_charts.dart`
+
+## Printing
+
+### Bluetooth Thermal Printer Support
+The app supports Bluetooth thermal printers for printing booking receipts.
+
+**Key Components:**
+- `PrinterService` - Manages Bluetooth scanning, connection, and printing
+- `EscPosGenerator` - Generates ESC/POS commands for thermal printers
+- `ReceiptPdf` - Generates PDF receipts for sharing/saving
+
+**Printer Settings:** `/settings/printer`
+- Scan for nearby Bluetooth printers
+- Connect/disconnect printers
+- Test print functionality
+- Auto-reconnect to last used printer
+
+**Supported Features:**
+- 58mm and 80mm paper widths (configurable)
+- Text formatting (bold, alignment, font sizes)
+- Horizontal lines and two-column layouts
+- Paper cut commands (full/partial)
+
+**Technical Details:**
+- Uses `flutter_blue_plus` for Bluetooth LE
+- Chunk size: 100 bytes (for compatibility)
+- Delay between chunks: 100ms
+- Supports known printer service UUIDs (SPP, HM-10, Nordic UART)
+
+**Troubleshooting:**
+- Ensure Bluetooth is enabled
+- Grant Bluetooth and Location permissions
+- Printer must be in pairing mode
+- Check `adb logcat` for debug prints if test print fails
 
 ## Pending Implementation
 1. **Accounts Page** - Currently placeholder, needs actual accounts list and ledger

@@ -177,15 +177,49 @@ class PrinterService {
       // Discover services
       final services = await btDevice.discoverServices();
 
-      // Find the write characteristic
+      debugPrint('Found ${services.length} services');
+
+      // Known printer service UUIDs (common for thermal printers)
+      final printerServiceUuids = [
+        '49535343-fe7d-4ae5-8fa9-9fafd205e455', // Common SPP-like service
+        '0000ff00-0000-1000-8000-00805f9b34fb', // Generic printer service
+        '0000ffe0-0000-1000-8000-00805f9b34fb', // HM-10/BLE module
+        '00001101-0000-1000-8000-00805f9b34fb', // SPP (Serial Port Profile)
+        'e7810a71-73ae-499d-8c15-faa9aef0c3f2', // Nordic UART
+      ];
+
+      // First try to find characteristic in known printer services
       for (final service in services) {
-        for (final char in service.characteristics) {
-          if (char.properties.write || char.properties.writeWithoutResponse) {
-            _writeCharacteristic = char;
-            break;
+        final serviceUuid = service.uuid.toString().toLowerCase();
+        debugPrint('Service: $serviceUuid');
+
+        for (final printerUuid in printerServiceUuids) {
+          if (serviceUuid.contains(printerUuid.toLowerCase())) {
+            for (final char in service.characteristics) {
+              if (char.properties.write || char.properties.writeWithoutResponse) {
+                _writeCharacteristic = char;
+                debugPrint('Found printer characteristic in known service: ${char.uuid}');
+                break;
+              }
+            }
+            if (_writeCharacteristic != null) break;
           }
         }
         if (_writeCharacteristic != null) break;
+      }
+
+      // Fallback: find any writable characteristic
+      if (_writeCharacteristic == null) {
+        for (final service in services) {
+          for (final char in service.characteristics) {
+            if (char.properties.write || char.properties.writeWithoutResponse) {
+              _writeCharacteristic = char;
+              debugPrint('Using fallback characteristic: ${char.uuid}');
+              break;
+            }
+          }
+          if (_writeCharacteristic != null) break;
+        }
       }
 
       if (_writeCharacteristic == null) {
@@ -245,21 +279,36 @@ class PrinterService {
     }
 
     try {
-      // Split data into chunks (max 512 bytes per write)
-      const chunkSize = 512;
+      // Request higher MTU for better throughput
+      if (_currentDevice?.bluetoothDevice != null) {
+        try {
+          await _currentDevice!.bluetoothDevice!.requestMtu(512);
+        } catch (e) {
+          debugPrint('MTU request failed (non-critical): $e');
+        }
+      }
+
+      // Use smaller chunks for better compatibility with thermal printers
+      // Many thermal printers have small buffers (20-100 bytes)
+      const chunkSize = 100;
+      final useWithoutResponse = _writeCharacteristic!.properties.writeWithoutResponse;
+
+      debugPrint('Printing ${bytes.length} bytes in chunks of $chunkSize (withoutResponse: $useWithoutResponse)');
+
       for (var i = 0; i < bytes.length; i += chunkSize) {
         final end = (i + chunkSize < bytes.length) ? i + chunkSize : bytes.length;
         final chunk = bytes.sublist(i, end);
 
         await _writeCharacteristic!.write(
           Uint8List.fromList(chunk),
-          withoutResponse: _writeCharacteristic!.properties.writeWithoutResponse,
+          withoutResponse: useWithoutResponse,
         );
 
-        // Small delay between chunks
-        await Future.delayed(const Duration(milliseconds: 50));
+        // Longer delay between chunks for printer buffer processing
+        await Future.delayed(const Duration(milliseconds: 100));
       }
 
+      debugPrint('Print completed successfully');
       return true;
     } catch (e) {
       debugPrint('Error printing: $e');
