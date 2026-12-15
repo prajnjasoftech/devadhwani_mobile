@@ -55,6 +55,11 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
+    // The bookings screens have their own "New Booking" button, so the
+    // shell's "+" would only duplicate it there.
+    final onBookings =
+        GoRouterState.of(context).matchedLocation.startsWith('/bookings');
+
     return Scaffold(
       body: widget.child,
       bottomNavigationBar: NavigationBar(
@@ -70,10 +75,13 @@ class _MainShellState extends State<MainShell> {
           );
         }).toList(),
       ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => context.push('/bookings/create'),
-        child: const Icon(Icons.add),
-      ),
+      floatingActionButton: onBookings
+          ? null
+          : FloatingActionButton(
+              onPressed: () => context.push('/bookings/create'),
+              tooltip: 'New Booking',
+              child: const Icon(Icons.add),
+            ),
     );
   }
 }
