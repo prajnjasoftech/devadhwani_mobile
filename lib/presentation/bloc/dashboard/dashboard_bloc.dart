@@ -73,13 +73,22 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     await statsResult.fold(
       (failure) async => emit(DashboardError(failure.message, filter: filter)),
       (stats) async {
-        // Fetch additional data
-        final summaryResult = await _repository.getSummary(
+        // Fetch the rest in parallel so the dashboard appears sooner
+        final summaryFuture = _repository.getSummary(
           startDate: dateRange['start_date'],
           endDate: dateRange['end_date'],
         );
-        final todayResult = await _repository.getTodaySchedule();
-        final recentResult = await _repository.getRecentBookings();
+        final chartsFuture = _repository.getCharts(
+          startDate: dateRange['start_date'],
+          endDate: dateRange['end_date'],
+        );
+        final todayFuture = _repository.getTodaySchedule();
+        final recentFuture = _repository.getRecentBookings();
+
+        final summaryResult = await summaryFuture;
+        final chartsResult = await chartsFuture;
+        final todayResult = await todayFuture;
+        final recentResult = await recentFuture;
 
         var combinedStats = stats;
 
@@ -88,6 +97,14 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
           (_) {}, // Ignore errors
           (FinancialSummary summary) {
             combinedStats = combinedStats.copyWith(financial: summary);
+          },
+        );
+
+        // Add chart data if available
+        chartsResult.fold(
+          (_) {}, // Ignore errors: the dashboard still works without charts
+          (DashboardCharts charts) {
+            combinedStats = combinedStats.copyWith(charts: charts);
           },
         );
 

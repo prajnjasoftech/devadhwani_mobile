@@ -9,6 +9,7 @@ import '../../bloc/auth/auth_bloc.dart';
 import '../../bloc/dashboard/dashboard_bloc.dart';
 import '../../widgets/common/error_state.dart';
 import '../../widgets/common/loading_shimmer.dart';
+import 'widgets/dashboard_charts.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -136,6 +137,85 @@ class _DashboardContent extends StatelessWidget {
           const SizedBox(height: 12),
           _FinancialSummaryCards(financial: stats.financial!),
           const SizedBox(height: 24),
+        ],
+
+        // Charts (same data as the web dashboard)
+        if (stats.charts != null || stats.financial != null) ...[
+          _SectionHeader(title: 'Trends', subtitle: currentFilter.label),
+          const SizedBox(height: 12),
+          if (stats.charts != null) ...[
+            ChartCard(
+              title: 'Income & Expense Trend',
+              subtitle: 'Daily totals',
+              child: IncomeExpenseTrendChart(charts: stats.charts!.upToToday),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (stats.financial != null) ...[
+            ChartCard(
+              title: 'Income Sources',
+              child: SourceDonutChart(
+                emptyMessage: 'No income for this period',
+                slices: [
+                  DonutSlice(
+                    'Bookings',
+                    stats.financial!.incomeBySource['booking'] ?? 0,
+                    const Color(0xFF6366F1),
+                  ),
+                  DonutSlice(
+                    'Donations',
+                    stats.financial!.incomeBySource['donation'] ?? 0,
+                    const Color(0xFF8B5CF6),
+                  ),
+                  DonutSlice(
+                    'Other',
+                    stats.financial!.incomeBySource['other'] ?? 0,
+                    const Color(0xFFA78BFA),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            ChartCard(
+              title: 'Expense Sources',
+              child: SourceDonutChart(
+                emptyMessage: 'No expenses for this period',
+                slices: [
+                  DonutSlice(
+                    'Purchases',
+                    stats.financial!.expenseBySource['purchase'] ?? 0,
+                    const Color(0xFFF59E0B),
+                  ),
+                  DonutSlice(
+                    'Expenses',
+                    stats.financial!.expenseBySource['expense'] ?? 0,
+                    const Color(0xFFEF4444),
+                  ),
+                  DonutSlice(
+                    'Salaries',
+                    stats.financial!.expenseBySource['salary'] ?? 0,
+                    const Color(0xFFEC4899),
+                  ),
+                  DonutSlice(
+                    'Other Payments',
+                    stats.financial!.expenseBySource['employee_payment'] ?? 0,
+                    const Color(0xFFF97316),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (stats.charts != null) ...[
+            ChartCard(
+              title: 'Income by Account',
+              child: IncomeByAccountBars(
+                accounts: stats.charts!.incomeByAccount,
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          const SizedBox(height: 12),
         ],
 
         // Today's Overview
@@ -412,27 +492,43 @@ class _FinancialCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
+        padding: const EdgeInsets.all(14),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(icon, size: 16, color: color),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
                     title,
-                    style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+                    style: AppTextStyles.caption
+                        .copyWith(color: AppColors.textSecondary),
                     overflow: TextOverflow.ellipsis,
                   ),
-                ),
-              ],
+                  const SizedBox(height: 6),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      Formatters.currencyCompact(amount),
+                      style: AppTextStyles.headline3.copyWith(
+                        color: color,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              Formatters.currencyCompact(amount),
-              style: AppTextStyles.headline3.copyWith(color: color),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Icon(icon, size: 18, color: color),
             ),
           ],
         ),

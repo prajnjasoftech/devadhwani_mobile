@@ -29,6 +29,14 @@ class DashboardRepositoryImpl implements DashboardRepository {
   }
 
   @override
+  Future<Either<Failure, DashboardCharts>> getCharts({
+    String? startDate,
+    String? endDate,
+  }) async {
+    return _remoteDataSource.getCharts(startDate: startDate, endDate: endDate);
+  }
+
+  @override
   Future<Either<Failure, List<TodayScheduleItem>>> getTodaySchedule() async {
     return _remoteDataSource.getTodaySchedule();
   }

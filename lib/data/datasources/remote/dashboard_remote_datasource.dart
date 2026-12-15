@@ -11,6 +11,10 @@ abstract class DashboardRemoteDataSource {
     String? startDate,
     String? endDate,
   });
+  Future<Either<Failure, DashboardCharts>> getCharts({
+    String? startDate,
+    String? endDate,
+  });
   Future<Either<Failure, List<TodayScheduleItem>>> getTodaySchedule();
   Future<Either<Failure, List<RecentBooking>>> getRecentBookings();
 }
@@ -50,6 +54,26 @@ class DashboardRemoteDataSourceImpl implements DashboardRemoteDataSource {
         final data = json as Map<String, dynamic>;
         final summaryData = data['data'] ?? data;
         return FinancialSummary.fromJson(summaryData as Map<String, dynamic>);
+      },
+    );
+  }
+
+  @override
+  Future<Either<Failure, DashboardCharts>> getCharts({
+    String? startDate,
+    String? endDate,
+  }) async {
+    final queryParams = <String, dynamic>{};
+    if (startDate != null) queryParams['start_date'] = startDate;
+    if (endDate != null) queryParams['end_date'] = endDate;
+
+    return _apiClient.get(
+      path: ApiConfig.dashboardCharts,
+      queryParameters: queryParams.isNotEmpty ? queryParams : null,
+      fromJson: (json) {
+        final data = json as Map<String, dynamic>;
+        final chartData = data['data'] ?? data;
+        return DashboardCharts.fromJson(chartData as Map<String, dynamic>);
       },
     );
   }

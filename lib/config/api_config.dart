@@ -13,6 +13,7 @@ class ApiConfig {
   // Dashboard endpoints
   static const String dashboardStats = '/dashboard/mobile';
   static const String dashboardSummary = '/dashboard/summary';
+  static const String dashboardCharts = '/dashboard/charts';
   static const String dashboardToday = '/dashboard/today';
   static const String dashboardRecentBookings = '/dashboard/recent-bookings';
 

@@ -1,10 +1,23 @@
 import 'package:equatable/equatable.dart';
 
+/// Reads an amount the server may send as a number or a string.
+double _toDouble(dynamic value) {
+  if (value is num) return value.toDouble();
+  if (value is String) return double.tryParse(value) ?? 0.0;
+  return 0.0;
+}
+
+Map<String, double> _toAmountMap(dynamic value) {
+  if (value is! Map) return const {};
+  return value.map((k, v) => MapEntry(k.toString(), _toDouble(v)));
+}
+
 class DashboardStatsModel extends Equatable {
   final TodayStats today;
   final MonthlyStats monthly;
   final OutstandingStats outstanding;
   final FinancialSummary? financial;
+  final DashboardCharts? charts;
   final List<TodayScheduleItem> todaySchedule;
   final List<RecentBooking> recentBookings;
 
@@ -13,6 +26,7 @@ class DashboardStatsModel extends Equatable {
     required this.monthly,
     required this.outstanding,
     this.financial,
+    this.charts,
     this.todaySchedule = const [],
     this.recentBookings = const [],
   });
@@ -31,6 +45,7 @@ class DashboardStatsModel extends Equatable {
     MonthlyStats? monthly,
     OutstandingStats? outstanding,
     FinancialSummary? financial,
+    DashboardCharts? charts,
     List<TodayScheduleItem>? todaySchedule,
     List<RecentBooking>? recentBookings,
   }) {
@@ -39,13 +54,15 @@ class DashboardStatsModel extends Equatable {
       monthly: monthly ?? this.monthly,
       outstanding: outstanding ?? this.outstanding,
       financial: financial ?? this.financial,
+      charts: charts ?? this.charts,
       todaySchedule: todaySchedule ?? this.todaySchedule,
       recentBookings: recentBookings ?? this.recentBookings,
     );
   }
 
   @override
-  List<Object?> get props => [today, monthly, outstanding, financial, todaySchedule, recentBookings];
+  List<Object?> get props =>
+      [today, monthly, outstanding, financial, charts, todaySchedule, recentBookings];
 }
 
 class TodayStats extends Equatable {
@@ -153,6 +170,12 @@ class FinancialSummary extends Equatable {
   final int donationsCount;
   final int todayPoojasCount;
 
+  /// Income split by source: booking, donation.
+  final Map<String, double> incomeBySource;
+
+  /// Expense split by source: purchase, expense, salary, employee_payment.
+  final Map<String, double> expenseBySource;
+
   const FinancialSummary({
     required this.totalIncome,
     required this.totalExpense,
@@ -161,6 +184,8 @@ class FinancialSummary extends Equatable {
     this.bookingsCount = 0,
     this.donationsCount = 0,
     this.todayPoojasCount = 0,
+    this.incomeBySource = const {},
+    this.expenseBySource = const {},
   });
 
   factory FinancialSummary.fromJson(Map<String, dynamic> json) {
@@ -175,6 +200,8 @@ class FinancialSummary extends Equatable {
       bookingsCount: counts['bookings'] as int? ?? 0,
       donationsCount: counts['donations'] as int? ?? 0,
       todayPoojasCount: counts['today_poojas'] as int? ?? 0,
+      incomeBySource: _toAmountMap(json['income_by_source']),
+      expenseBySource: _toAmountMap(json['expense_by_source']),
     );
   }
 
@@ -187,7 +214,82 @@ class FinancialSummary extends Equatable {
         bookingsCount,
         donationsCount,
         todayPoojasCount,
+        incomeBySource,
+        expenseBySource,
       ];
+}
+
+/// Chart data from /dashboard/charts, the same data the web dashboard uses.
+class DashboardCharts extends Equatable {
+  final List<DateTime> dates;
+  final List<double> dailyIncome;
+  final List<double> dailyExpense;
+  final List<AccountIncome> incomeByAccount;
+
+  const DashboardCharts({
+    this.dates = const [],
+    this.dailyIncome = const [],
+    this.dailyExpense = const [],
+    this.incomeByAccount = const [],
+  });
+
+  factory DashboardCharts.fromJson(Map<String, dynamic> json) {
+    final trend = json['daily_trend'] as Map<String, dynamic>? ?? {};
+    final dates = (trend['dates'] as List<dynamic>? ?? [])
+        .map((d) => DateTime.tryParse(d.toString()))
+        .whereType<DateTime>()
+        .toList();
+    List<double> amounts(String key) =>
+        (trend[key] as List<dynamic>? ?? []).map(_toDouble).toList();
+
+    return DashboardCharts(
+      dates: dates,
+      dailyIncome: amounts('income'),
+      dailyExpense: amounts('expense'),
+      incomeByAccount: (json['income_by_account'] as List<dynamic>? ?? [])
+          .map((e) => AccountIncome.fromJson(e as Map<String, dynamic>))
+          .toList(),
+    );
+  }
+
+  /// The trend up to today: days still to come in the period are left off,
+  /// so the line doesn't drop to zero after today.
+  DashboardCharts get upToToday {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final keep = dates.where((d) => !d.isAfter(today)).length;
+    if (keep == dates.length) return this;
+    return DashboardCharts(
+      dates: dates.take(keep).toList(),
+      dailyIncome: dailyIncome.take(keep).toList(),
+      dailyExpense: dailyExpense.take(keep).toList(),
+      incomeByAccount: incomeByAccount,
+    );
+  }
+
+  bool get hasTrend =>
+      dates.length > 1 &&
+      (dailyIncome.any((v) => v > 0) || dailyExpense.any((v) => v > 0));
+
+  @override
+  List<Object?> get props => [dates, dailyIncome, dailyExpense, incomeByAccount];
+}
+
+class AccountIncome extends Equatable {
+  final String name;
+  final double total;
+
+  const AccountIncome({required this.name, required this.total});
+
+  factory AccountIncome.fromJson(Map<String, dynamic> json) {
+    return AccountIncome(
+      name: json['name'] as String? ?? 'Account',
+      total: _toDouble(json['total']),
+    );
+  }
+
+  @override
+  List<Object?> get props => [name, total];
 }
 
 class TodayScheduleItem extends Equatable {

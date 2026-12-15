@@ -9,6 +9,10 @@ abstract class DashboardRepository {
     String? startDate,
     String? endDate,
   });
+  Future<Either<Failure, DashboardCharts>> getCharts({
+    String? startDate,
+    String? endDate,
+  });
   Future<Either<Failure, List<TodayScheduleItem>>> getTodaySchedule();
   Future<Either<Failure, List<RecentBooking>>> getRecentBookings();
 }
