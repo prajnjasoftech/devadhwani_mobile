@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../config/theme/app_theme.dart';
+import '../../../core/utils/nakshatra_names.dart';
 import '../../../data/models/lookup_models.dart';
 import '../../bloc/booking/create_booking_bloc.dart';
 import '../../bloc/lookup/lookup_bloc.dart';
+import '../common/printer_alert.dart';
 import 'devotee_autocomplete_field.dart';
 
 class BeneficiaryListSection extends StatelessWidget {
@@ -39,7 +41,7 @@ class BeneficiaryListSection extends StatelessWidget {
                 TextButton.icon(
                   onPressed: () => _showAddBeneficiaryDialog(context),
                   icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Add Manually'),
+                  label: const Text('Add Devotee'),
                 ),
               ],
             ),
@@ -48,6 +50,8 @@ class BeneficiaryListSection extends StatelessWidget {
             // Search field
             DevoteeAutocompleteField(
               onDevoteeSelected: (devotee) {
+                // Adding a devotee answers any earlier printer alert.
+                PrinterAlert.clear();
                 context
                     .read<CreateBookingBloc>()
                     .add(AddBeneficiaryFromDevotee(devotee));
@@ -92,7 +96,7 @@ class BeneficiaryListSection extends StatelessWidget {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'No devotees added. Search above or add manually.',
+                          'No devotees added. Search above or tap "Add Devotee".',
                           style: AppTextStyles.caption,
                         ),
                       ),
@@ -140,6 +144,7 @@ class BeneficiaryListSection extends StatelessWidget {
       builder: (_) => _AddBeneficiaryDialog(
         nakshatras: lookupState.nakshatras,
         onAdd: (beneficiary) {
+          PrinterAlert.clear();
           context.read<CreateBookingBloc>().add(AddManualBeneficiary(beneficiary));
         },
       ),
@@ -212,13 +217,13 @@ class _BeneficiaryCard extends StatelessWidget {
                         ),
                     ],
                   ),
-                  if (beneficiary.nakshathraName != null ||
+                  if (beneficiary.nakshathraDisplay != null ||
                       (beneficiary.gothram != null &&
                           beneficiary.gothram!.isNotEmpty))
                     Text(
                       [
-                        if (beneficiary.nakshathraName != null)
-                          beneficiary.nakshathraName,
+                        if (beneficiary.nakshathraDisplay != null)
+                          beneficiary.nakshathraDisplay,
                         if (beneficiary.gothram != null &&
                             beneficiary.gothram!.isNotEmpty)
                           beneficiary.gothram,
@@ -286,6 +291,7 @@ class _AddBeneficiaryDialogState extends State<_AddBeneficiaryDialog> {
   final _gothramController = TextEditingController();
   int? _selectedNakshathraId;
   String? _selectedNakshathraName;
+  String? _selectedNakshathraMalayalam;
 
   @override
   void dispose() {
@@ -300,6 +306,7 @@ class _AddBeneficiaryDialogState extends State<_AddBeneficiaryDialog> {
         name: _nameController.text.trim(),
         nakshathraId: _selectedNakshathraId,
         nakshathraName: _selectedNakshathraName,
+        nakshathraMalayalamName: _selectedNakshathraMalayalam,
         gothram: _gothramController.text.trim().isNotEmpty
             ? _gothramController.text.trim()
             : null,
@@ -340,11 +347,33 @@ class _AddBeneficiaryDialogState extends State<_AddBeneficiaryDialog> {
                 ),
                 isExpanded: true,
                 value: _selectedNakshathraId,
+                // Malayalam first, the English name after it in grey.
+                selectedItemBuilder: (context) => widget.nakshatras
+                    .map((n) => Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Text(
+                            nakshatraForDisplay(
+                                    malayalam: n.malayalamName,
+                                    name: n.name) ??
+                                n.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ))
+                    .toList(),
                 items: widget.nakshatras.map((n) {
+                  final ml = nakshatraForDisplay(
+                      malayalam: n.malayalamName, name: n.name);
                   return DropdownMenuItem<int>(
                     value: n.id,
-                    child: Text(
-                      n.displayName,
+                    child: Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: ml ?? n.name),
+                        if (ml != null && ml != n.name)
+                          TextSpan(
+                            text: '   ${n.name}',
+                            style: AppTextStyles.caption,
+                          ),
+                      ]),
                       overflow: TextOverflow.ellipsis,
                     ),
                   );
@@ -355,7 +384,8 @@ class _AddBeneficiaryDialogState extends State<_AddBeneficiaryDialog> {
                       : null;
                   setState(() {
                     _selectedNakshathraId = value;
-                    _selectedNakshathraName = nakshatra?.displayName;
+                    _selectedNakshathraName = nakshatra?.name;
+                    _selectedNakshathraMalayalam = nakshatra?.malayalamName;
                   });
                 },
               ),

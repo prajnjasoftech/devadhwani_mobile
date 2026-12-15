@@ -152,8 +152,8 @@ class _DevoteeAutocompleteFieldState extends State<DevoteeAutocompleteField> {
                       title: Text(devotee.name),
                       subtitle: Text(
                         [
-                          if (devotee.nakshatraName != null)
-                            devotee.nakshatraName,
+                          if (devotee.nakshatraDisplayName != null)
+                            devotee.nakshatraDisplayName,
                           if (devotee.gothram != null &&
                               devotee.gothram!.isNotEmpty)
                             devotee.gothram,
@@ -182,7 +182,7 @@ class _DevoteeAutocompleteFieldState extends State<DevoteeAutocompleteField> {
                         size: 16, color: AppColors.textHint),
                     const SizedBox(width: 8),
                     Text(
-                      'No devotees found. Add manually below.',
+                      'No devotees found. Tap "Add Devotee" above.',
                       style: AppTextStyles.caption,
                     ),
                   ],

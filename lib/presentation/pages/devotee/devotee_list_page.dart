@@ -301,8 +301,11 @@ class _DevoteeListPageState extends State<DevoteeListPage> {
             _DetailSection(
               title: 'Spiritual Details',
               children: [
-                if (devotee.nakshatraName != null)
-                  _DetailRow(label: 'Nakshatra', value: devotee.nakshatraName!),
+                if (devotee.nakshatraDisplayName != null)
+                  _DetailRow(
+                    label: 'Nakshatra',
+                    value: devotee.nakshatraDisplayName!,
+                  ),
                 if (devotee.gothram != null)
                   _DetailRow(label: 'Gothram', value: devotee.gothram!),
               ],
@@ -407,9 +410,9 @@ class _DevoteeListItem extends StatelessWidget {
           children: [
             if (devotee.phone != null)
               Text(devotee.phone!, style: AppTextStyles.caption),
-            if (devotee.nakshatraName != null)
+            if (devotee.nakshatraDisplayName != null)
               Text(
-                devotee.nakshatraName!,
+                devotee.nakshatraDisplayName!,
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.secondary,
                 ),

@@ -32,6 +32,13 @@ class DevoteeModel extends Equatable {
     this.updatedAt,
   });
 
+  /// The nakshatra in Malayalam script (തിരുവോണം) when the server sends
+  /// it, otherwise the Malayalam name typed in English (Thiruvonam).
+  String? get nakshatraDisplayName => nakshatraForDisplay(
+        malayalam: nakshatraMalayalamName,
+        name: nakshatraName,
+      );
+
   factory DevoteeModel.fromJson(Map<String, dynamic> json) {
     return DevoteeModel(
       id: json['id'] as int,

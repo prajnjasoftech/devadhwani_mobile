@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/utils/nakshatra_names.dart';
 import '../../../core/utils/validators.dart';
 import '../../../data/models/booking_model.dart';
 import '../../../data/models/devotee_model.dart';

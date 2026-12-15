@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'config/routes/app_router.dart';
 import 'config/theme/app_theme.dart';
 import 'presentation/bloc/auth/auth_bloc.dart';
+import 'presentation/widgets/common/printer_alert.dart';
 
 class DevadhwaniApp extends StatefulWidget {
   const DevadhwaniApp({super.key});
@@ -28,6 +29,11 @@ class _DevadhwaniAppState extends State<DevadhwaniApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       routerConfig: _appRouter.router,
+      // The printer alert banner sits above every screen and dialog.
+      builder: (context, child) => PrinterAlertHost(
+        router: _appRouter.router,
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart';
 
+import '../../widgets/common/printer_alert.dart';
 import '../../../config/theme/app_theme.dart';
 import '../../../core/printing/printing.dart';
 import '../../../core/responsive/responsive.dart';
@@ -403,11 +404,8 @@ class _DonationListPageState extends State<DonationListPage> {
     final printerService = GetIt.instance<PrinterService>();
 
     if (!printerService.isConnected) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Printer not connected. Go to Settings to connect.'),
-          backgroundColor: AppColors.warning,
-        ),
+      PrinterAlert.notConnected(
+        receipt: 'The receipt for donation ${donation.donationNumber}',
       );
       return;
     }
@@ -441,6 +439,7 @@ class _DonationListPageState extends State<DonationListPage> {
     final success = await printerService.printBytes(bytes);
 
     if (success) {
+      PrinterAlert.clear();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Donation receipt printed successfully'),
@@ -448,11 +447,8 @@ class _DonationListPageState extends State<DonationListPage> {
         ),
       );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Failed to print'),
-          backgroundColor: AppColors.error,
-        ),
+      PrinterAlert.printFailed(
+        receipt: 'The receipt for donation ${donation.donationNumber}',
       );
     }
   }

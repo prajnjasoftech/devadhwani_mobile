@@ -328,6 +328,7 @@ class BeneficiaryInput extends Equatable {
   final String name;
   final int? nakshathraId;
   final String? nakshathraName;
+  final String? nakshathraMalayalamName;
   final String? gothram;
   final String? notes;
   final int? devoteeId; // If selected from search
@@ -336,6 +337,7 @@ class BeneficiaryInput extends Equatable {
     required this.name,
     this.nakshathraId,
     this.nakshathraName,
+    this.nakshathraMalayalamName,
     this.gothram,
     this.notes,
     this.devoteeId,
@@ -347,15 +349,23 @@ class BeneficiaryInput extends Equatable {
       name: devotee.name,
       nakshathraId: devotee.nakshatraId,
       nakshathraName: devotee.nakshatraName,
+      nakshathraMalayalamName: devotee.nakshatraMalayalamName,
       gothram: devotee.gothram,
       devoteeId: devotee.id,
     );
   }
 
+  /// The nakshatra in Malayalam script, for showing in the form.
+  String? get nakshathraDisplay => nakshatraForDisplay(
+        malayalam: nakshathraMalayalamName,
+        name: nakshathraName,
+      );
+
   BeneficiaryInput copyWith({
     String? name,
     int? nakshathraId,
     String? nakshathraName,
+    String? nakshathraMalayalamName,
     String? gothram,
     String? notes,
     int? devoteeId,
@@ -364,6 +374,8 @@ class BeneficiaryInput extends Equatable {
       name: name ?? this.name,
       nakshathraId: nakshathraId ?? this.nakshathraId,
       nakshathraName: nakshathraName ?? this.nakshathraName,
+      nakshathraMalayalamName:
+          nakshathraMalayalamName ?? this.nakshathraMalayalamName,
       gothram: gothram ?? this.gothram,
       notes: notes ?? this.notes,
       devoteeId: devoteeId ?? this.devoteeId,
@@ -381,5 +393,13 @@ class BeneficiaryInput extends Equatable {
   }
 
   @override
-  List<Object?> get props => [name, nakshathraId, nakshathraName, gothram, notes, devoteeId];
+  List<Object?> get props => [
+        name,
+        nakshathraId,
+        nakshathraName,
+        nakshathraMalayalamName,
+        gothram,
+        notes,
+        devoteeId,
+      ];
 }

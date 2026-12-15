@@ -14,6 +14,7 @@ import '../../bloc/lookup/lookup_bloc.dart';
 import '../../widgets/booking/amount_summary_row.dart';
 import '../../widgets/booking/beneficiary_list_section.dart';
 import '../../widgets/booking/receipt_printer.dart';
+import '../../widgets/common/printer_alert.dart';
 import '../../widgets/common/loading_button.dart';
 
 class CreateBookingPage extends StatefulWidget {
@@ -243,7 +244,7 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
     }
     if (type == 'nakshatra') {
       final star = _firstDevoteeHasNakshatra(state)
-          ? state.beneficiaries.first.nakshathraName
+          ? state.beneficiaries.first.nakshathraDisplay
           : null;
       return star != null
           ? 'On the 2nd day of $star nakshatra in each Malayalam month'
@@ -273,6 +274,9 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
   /// Booking saved: print the receipt if a printer is connected (the web
   /// prints automatically), then offer the next step.
   Future<void> _onBookingCreated(BookingModel booking) async {
+    // A new booking answers any earlier printer alert; if this receipt
+    // can't print either, printBooking raises a fresh one.
+    PrinterAlert.clear();
     ReceiptPrinter.printBooking(context, booking, auto: true);
     final next = await showDialog<String>(
       context: context,
@@ -302,6 +306,12 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
             icon: const Icon(Icons.print),
             label: const Text('Print Receipt'),
           ),
+          OutlinedButton.icon(
+            onPressed: () =>
+                ReceiptPrinter.saveBookingPdf(dialogContext, booking),
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+            label: const Text('Save as PDF'),
+          ),
           OutlinedButton(
             onPressed: () => Navigator.pop(dialogContext, 'same'),
             child: const Text('Same Contact'),
@@ -327,6 +337,7 @@ class _CreateBookingPageState extends State<CreateBookingPage> {
 
   /// Clear the form for another booking; "Same Contact" keeps the contact.
   void _resetForm({required bool keepContact}) {
+    PrinterAlert.clear();
     context
         .read<CreateBookingBloc>()
         .add(ResetBookingForm(keepContact: keepContact));

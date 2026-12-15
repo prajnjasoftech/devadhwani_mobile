@@ -62,6 +62,12 @@ class BookingDetailPage extends StatelessWidget {
                       onPressed: () =>
                           _printBookingReceipt(context, state.booking),
                     ),
+                    IconButton(
+                      icon: const Icon(Icons.picture_as_pdf_outlined),
+                      tooltip: 'Save as PDF',
+                      onPressed: () => ReceiptPrinter.saveBookingPdf(
+                          context, state.booking),
+                    ),
                   ],
                 );
               }

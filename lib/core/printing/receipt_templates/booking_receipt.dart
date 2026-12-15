@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 
 import '../../../data/models/booking_model.dart';
+import '../../utils/nakshatra_names.dart';
 import '../../../shared/enums/payment_status.dart';
 import '../esc_pos_generator.dart';
 
@@ -72,8 +73,14 @@ class BookingReceipt {
         gen.textLn('  Devotees:');
         for (final ben in item.beneficiaries) {
           String devoteeInfo = '    - ${ben.name}';
+          // English and Malayalam, so the line stays readable even on a
+          // printer that can't print Malayalam.
+          final ml = ben.nakshathraNameMalayalam ??
+              malayalamScriptNakshatra(ben.nakshathraName);
           if (ben.nakshathraName != null) {
-            devoteeInfo += ' (${ben.nakshathraName})';
+            devoteeInfo += ml != null
+                ? ' (${ben.nakshathraName} / $ml)'
+                : ' (${ben.nakshathraName})';
           }
           gen.textLn(devoteeInfo);
         }
