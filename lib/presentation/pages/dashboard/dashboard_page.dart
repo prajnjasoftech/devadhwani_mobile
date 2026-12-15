@@ -31,20 +31,34 @@ class _DashboardPageState extends State<DashboardPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        title: Row(
           children: [
-            Text(
-              'Welcome, ${user?.name.split(' ').first ?? 'User'}',
-              style: const TextStyle(fontSize: 18),
+            Image.asset(
+              'assets/images/logo.png',
+              height: 34,
+              semanticLabel: 'Devadhwani logo',
             ),
-            if (user?.temple != null)
-              Text(
-                user!.temple!.name,
-                style: AppTextStyles.caption.copyWith(
-                  color: AppColors.textSecondary,
-                ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Welcome, ${user?.name.split(' ').first ?? 'User'}',
+                    style: const TextStyle(fontSize: 18),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (user?.temple != null)
+                    Text(
+                      user!.temple!.name,
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
               ),
+            ),
           ],
         ),
         centerTitle: false,

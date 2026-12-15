@@ -198,18 +198,10 @@ class _NavigationDrawer extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               child: Row(
                 children: [
-                  Container(
-                    width: 40,
+                  Image.asset(
+                    'assets/images/logo.png',
                     height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(
-                      Icons.temple_hindu,
-                      color: Colors.white,
-                      size: 24,
-                    ),
+                    semanticLabel: 'Devadhwani logo',
                   ),
                   const SizedBox(width: 12),
                   const Text(

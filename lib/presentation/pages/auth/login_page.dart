@@ -69,18 +69,10 @@ class _LoginPageState extends State<LoginPage> {
                   Center(
                     child: Column(
                       children: [
-                        Container(
-                          width: 80,
-                          height: 80,
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: const Icon(
-                            Icons.temple_hindu,
-                            size: 48,
-                            color: AppColors.primary,
-                          ),
+                        Image.asset(
+                          'assets/images/logo.png',
+                          height: 110,
+                          semanticLabel: 'Devadhwani logo',
                         ),
                         const SizedBox(height: 16),
                         const Text(
