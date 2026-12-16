@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../config/theme/app_theme.dart';
+import '../../../core/responsive/responsive.dart';
 import '../../../core/utils/validators.dart';
 import '../../bloc/auth/auth_bloc.dart';
 import '../../widgets/common/loading_button.dart';
@@ -58,7 +59,13 @@ class _LoginPageState extends State<LoginPage> {
         },
         child: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            // Full width on a phone; a centred 440-wide column on wider screens.
+            padding: Fluid.centeredPadding(
+              context,
+              maxWidth: 440,
+              horizontal: 24,
+              vertical: 24,
+            ),
             child: Form(
               key: _formKey,
               child: Column(

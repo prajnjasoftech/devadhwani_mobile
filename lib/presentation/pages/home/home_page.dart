@@ -102,40 +102,27 @@ class _MonthlyStatsCard extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _QuickStat(
-                          label: 'Income',
-                          value: Formatters.currencyCompact(financial?.totalIncome ?? 0),
-                          color: AppColors.success,
-                        ),
+                  _QuickStatsLayout(
+                    stats: [
+                      _QuickStat(
+                        label: 'Income',
+                        value: Formatters.currencyCompact(financial?.totalIncome ?? 0),
+                        color: AppColors.success,
                       ),
-                      Expanded(
-                        child: _QuickStat(
-                          label: 'Expense',
-                          value: Formatters.currencyCompact(financial?.totalExpense ?? 0),
-                          color: AppColors.error,
-                        ),
+                      _QuickStat(
+                        label: 'Expense',
+                        value: Formatters.currencyCompact(financial?.totalExpense ?? 0),
+                        color: AppColors.error,
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _QuickStat(
-                          label: 'Net',
-                          value: Formatters.currencyCompact(financial?.netBalance ?? 0),
-                          color: AppColors.info,
-                        ),
+                      _QuickStat(
+                        label: 'Net',
+                        value: Formatters.currencyCompact(financial?.netBalance ?? 0),
+                        color: AppColors.info,
                       ),
-                      Expanded(
-                        child: _QuickStat(
-                          label: 'Pending',
-                          value: Formatters.currencyCompact(financial?.pendingReceivables ?? 0),
-                          color: AppColors.warning,
-                        ),
+                      _QuickStat(
+                        label: 'Pending',
+                        value: Formatters.currencyCompact(financial?.pendingReceivables ?? 0),
+                        color: AppColors.warning,
                       ),
                     ],
                   ),
@@ -163,22 +150,51 @@ class _MonthlyStatsCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(child: _QuickStat(label: 'Income', value: '-', color: AppColors.success)),
-                    Expanded(child: _QuickStat(label: 'Expense', value: '-', color: AppColors.error)),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(child: _QuickStat(label: 'Net', value: '-', color: AppColors.info)),
-                    Expanded(child: _QuickStat(label: 'Pending', value: '-', color: AppColors.warning)),
+                _QuickStatsLayout(
+                  stats: [
+                    _QuickStat(label: 'Income', value: '-', color: AppColors.success),
+                    _QuickStat(label: 'Expense', value: '-', color: AppColors.error),
+                    _QuickStat(label: 'Net', value: '-', color: AppColors.info),
+                    _QuickStat(label: 'Pending', value: '-', color: AppColors.warning),
                   ],
                 ),
               ],
             ),
           ),
+        );
+      },
+    );
+  }
+}
+
+/// Lays out the four monthly figures: 2 x 2 on a phone, one row of
+/// four when the card is wide enough.
+class _QuickStatsLayout extends StatelessWidget {
+  final List<Widget> stats;
+
+  const _QuickStatsLayout({required this.stats});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 520) {
+          return Row(
+            children: [for (final s in stats) Expanded(child: s)],
+          );
+        }
+        return Column(
+          children: [
+            for (var i = 0; i < stats.length; i += 2) ...[
+              if (i > 0) const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(child: stats[i]),
+                  if (i + 1 < stats.length) Expanded(child: stats[i + 1]),
+                ],
+              ),
+            ],
+          ],
         );
       },
     );
@@ -256,8 +272,10 @@ class _MenuGrid extends StatelessWidget {
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
+      // Tiles keep roughly the same size; more columns appear as the
+      // screen gets wider (3 on a phone).
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 160,
         mainAxisSpacing: 12,
         crossAxisSpacing: 12,
         childAspectRatio: 1,

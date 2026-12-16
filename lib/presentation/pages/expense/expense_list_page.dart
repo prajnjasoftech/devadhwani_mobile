@@ -416,7 +416,10 @@ class _ExpenseListPageState extends State<ExpenseListPage> {
       MaterialPageRoute(
         builder: (ctx) => BlocProvider.value(
           value: context.read<ExpenseBloc>(),
-          child: const _CreateExpenseForm(),
+          child: const FluidWidth(
+            maxWidth: Fluid.formMaxWidth,
+            child: _CreateExpenseForm(),
+          ),
         ),
       ),
     );

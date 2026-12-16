@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 
 import '../../../config/theme/app_theme.dart';
+import '../../../core/responsive/responsive.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
 import '../../../data/models/booking_model.dart';
@@ -30,7 +31,10 @@ Future<AddPaymentResult?> openAddPayment(BuildContext context, int bookingId) {
       builder: (_) => BlocProvider(
         create: (_) =>
             GetIt.instance<BookingDetailBloc>()..add(LoadBookingDetail(bookingId)),
-        child: AddPaymentPage(bookingId: bookingId),
+        child: FluidWidth(
+          maxWidth: Fluid.formMaxWidth,
+          child: AddPaymentPage(bookingId: bookingId),
+        ),
       ),
     ),
   );

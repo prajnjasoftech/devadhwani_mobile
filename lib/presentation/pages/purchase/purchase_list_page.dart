@@ -340,7 +340,10 @@ class _PurchaseListPageState extends State<PurchaseListPage> {
       MaterialPageRoute(
         builder: (ctx) => BlocProvider.value(
           value: context.read<PurchaseBloc>(),
-          child: const _CreatePurchaseForm(),
+          child: const FluidWidth(
+            maxWidth: Fluid.formMaxWidth,
+            child: _CreatePurchaseForm(),
+          ),
         ),
       ),
     );

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../config/theme/app_theme.dart';
+import '../../../core/responsive/responsive.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/utils/validators.dart';
 import '../../../data/models/booking_model.dart';
@@ -18,7 +19,10 @@ Future<void> openEditBooking(BuildContext context) {
     MaterialPageRoute(
       builder: (_) => BlocProvider.value(
         value: bloc,
-        child: const EditBookingPage(),
+        child: const FluidWidth(
+          maxWidth: Fluid.formMaxWidth,
+          child: EditBookingPage(),
+        ),
       ),
     ),
   );

@@ -2,7 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../config/theme/app_theme.dart';
+import '../../../core/responsive/responsive.dart';
 
+/// App frame with fluid navigation:
+/// - phones (< 600 wide): bottom navigation bar and a "+" button
+/// - tablets (600 - 840): navigation rail on the left
+/// - desktop / wide windows (>= 840): sidebar with logo and labels
+///
+/// On wide windows the page itself is kept to a readable width and
+/// centred; forms are kept narrower than lists.
 class MainShell extends StatefulWidget {
   final Widget child;
 
@@ -22,6 +30,15 @@ class _MainShellState extends State<MainShell> {
     _NavItem(icon: Icons.bar_chart_outlined, selectedIcon: Icons.bar_chart, label: 'Reports', route: '/reports'),
     _NavItem(icon: Icons.settings_outlined, selectedIcon: Icons.settings, label: 'Settings', route: '/settings'),
   ];
+
+  /// Widths of the rail and the sidebar (NavigationRail defaults we use).
+  static const double _railWidth = 80;
+  static const double _sidebarWidth = 240;
+
+  /// Routes that show a form; these get the narrower form width.
+  static final _formRoute = RegExp(
+    r'(/create|/edit|/add-payment|/new|^/profile|/printer)(/|$)',
+  );
 
   @override
   void didChangeDependencies() {
@@ -53,13 +70,56 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
+  void _newBooking() => context.push('/bookings/create');
+
   @override
   Widget build(BuildContext context) {
+    final location = GoRouterState.of(context).matchedLocation;
     // The bookings screens have their own "New Booking" button, so the
     // shell's "+" would only duplicate it there.
-    final onBookings =
-        GoRouterState.of(context).matchedLocation.startsWith('/bookings');
+    final showNewBooking = !location.startsWith('/bookings');
+    final maxWidth =
+        _formRoute.hasMatch(location) ? Fluid.formMaxWidth : Fluid.pageMaxWidth;
 
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+
+        if (width < Breakpoints.compact) {
+          return _buildPhone(showNewBooking);
+        }
+
+        final extended = width >= Breakpoints.sideDrawerMin;
+        final navWidth = (extended ? _sidebarWidth : _railWidth) + 1;
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          body: Row(
+            children: [
+              _SideNav(
+                items: _navItems,
+                selectedIndex: _currentIndex,
+                onSelected: _onNavTap,
+                extended: extended,
+                onNewBooking: showNewBooking ? _newBooking : null,
+              ),
+              const VerticalDivider(width: 1, thickness: 1, color: AppColors.border),
+              Expanded(
+                child: FluidWidth(
+                  maxWidth: maxWidth,
+                  child: _PagePanel(
+                    framed: width - navWidth > maxWidth,
+                    child: widget.child,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPhone(bool showNewBooking) {
     return Scaffold(
       body: widget.child,
       bottomNavigationBar: NavigationBar(
@@ -75,13 +135,148 @@ class _MainShellState extends State<MainShell> {
           );
         }).toList(),
       ),
-      floatingActionButton: onBookings
-          ? null
-          : FloatingActionButton(
-              onPressed: () => context.push('/bookings/create'),
+      floatingActionButton: showNewBooking
+          ? FloatingActionButton(
+              onPressed: _newBooking,
               tooltip: 'New Booking',
               child: const Icon(Icons.add),
+            )
+          : null,
+    );
+  }
+}
+
+/// Holds the current page. When there is room on both sides it gets
+/// side borders, so the centred page reads as one panel.
+class _PagePanel extends StatelessWidget {
+  final bool framed;
+  final Widget child;
+
+  const _PagePanel({required this.framed, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!framed) return child;
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: const BoxDecoration(
+        border: Border.symmetric(
+          vertical: BorderSide(color: AppColors.border),
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Navigation rail (tablets) that becomes a labelled sidebar on wide screens.
+class _SideNav extends StatelessWidget {
+  final List<_NavItem> items;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final bool extended;
+  final VoidCallback? onNewBooking;
+
+  const _SideNav({
+    required this.items,
+    required this.selectedIndex,
+    required this.onSelected,
+    required this.extended,
+    required this.onNewBooking,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget leading;
+    if (extended) {
+      leading = SizedBox(
+        width: 208,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 8, 20),
+              child: Row(
+                children: [
+                  Image.asset(
+                    'assets/images/logo.png',
+                    height: 36,
+                    semanticLabel: 'Devadhwani logo',
+                  ),
+                  const SizedBox(width: 10),
+                  const Flexible(
+                    child: Text(
+                      'Devadhwani',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
+            if (onNewBooking != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: ElevatedButton.icon(
+                  onPressed: onNewBooking,
+                  icon: const Icon(Icons.add),
+                  label: const Text('New Booking'),
+                ),
+              ),
+          ],
+        ),
+      );
+    } else {
+      leading = Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 12),
+            child: Image.asset(
+              'assets/images/logo.png',
+              height: 32,
+              semanticLabel: 'Devadhwani logo',
+            ),
+          ),
+          if (onNewBooking != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: FloatingActionButton(
+                heroTag: null,
+                elevation: 0,
+                onPressed: onNewBooking,
+                tooltip: 'New Booking',
+                child: const Icon(Icons.add),
+              ),
+            ),
+        ],
+      );
+    }
+
+    return NavigationRail(
+      extended: extended,
+      minWidth: _MainShellState._railWidth,
+      minExtendedWidth: _MainShellState._sidebarWidth,
+      backgroundColor: AppColors.surface,
+      indicatorColor: AppColors.primary.withOpacity(0.12),
+      selectedIndex: selectedIndex,
+      onDestinationSelected: onSelected,
+      labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+      selectedLabelTextStyle: const TextStyle(
+        color: AppColors.primary,
+        fontWeight: FontWeight.w600,
+      ),
+      leading: leading,
+      destinations: items
+          .map((item) => NavigationRailDestination(
+                icon: Icon(item.icon),
+                selectedIcon: Icon(item.selectedIcon, color: AppColors.primary),
+                label: Text(item.label),
+              ))
+          .toList(),
     );
   }
 }

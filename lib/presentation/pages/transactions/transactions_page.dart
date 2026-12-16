@@ -17,8 +17,9 @@ class TransactionsPage extends StatelessWidget {
         child: Column(
           children: [
             Expanded(
-              child: GridView.count(
-                crossAxisCount: 2,
+              child: GridView.extent(
+                // 2 columns on a phone, more on wider screens.
+                maxCrossAxisExtent: 280,
                 mainAxisSpacing: 16,
                 crossAxisSpacing: 16,
                 childAspectRatio: 1.1,
