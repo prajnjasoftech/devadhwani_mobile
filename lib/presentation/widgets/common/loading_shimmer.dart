@@ -48,28 +48,36 @@ class CardShimmer extends StatelessWidget {
         highlightColor: AppColors.surface,
         child: Container(
           height: height,
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 150,
-                height: 16,
-                color: AppColors.divider,
-              ),
-              const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                height: 12,
-                color: AppColors.divider,
-              ),
-              const SizedBox(height: 8),
-              Container(
-                width: 200,
-                height: 12,
-                color: AppColors.divider,
-              ),
-            ],
+          // The three bars need 60px; short placeholders (list rows are
+          // 80 high) get less padding so the bars still fit.
+          padding: EdgeInsets.all(height < 100 ? 10 : 16),
+          // Anything that still doesn't fit is clipped instead of
+          // overflowing (it's only a placeholder).
+          child: SingleChildScrollView(
+            physics: const NeverScrollableScrollPhysics(),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 150,
+                  height: 16,
+                  color: AppColors.divider,
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  width: double.infinity,
+                  height: 12,
+                  color: AppColors.divider,
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  width: 200,
+                  height: 12,
+                  color: AppColors.divider,
+                ),
+              ],
+            ),
           ),
         ),
       ),
