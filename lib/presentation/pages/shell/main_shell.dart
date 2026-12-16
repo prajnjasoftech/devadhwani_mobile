@@ -25,7 +25,14 @@ class _MainShellState extends State<MainShell> {
 
   static const _navItems = [
     _NavItem(icon: Icons.home_outlined, selectedIcon: Icons.home, label: 'Home', route: '/'),
-    _NavItem(icon: Icons.swap_horiz_outlined, selectedIcon: Icons.swap_horiz, label: 'Transactions', route: '/transactions'),
+    _NavItem(
+      icon: Icons.swap_horiz_outlined,
+      selectedIcon: Icons.swap_horiz,
+      label: 'Transactions',
+      route: '/transactions',
+      // The four screens listed on the Transactions page.
+      sections: ['/bookings', '/donations', '/purchases', '/expenses'],
+    ),
     _NavItem(icon: Icons.account_balance_wallet_outlined, selectedIcon: Icons.account_balance_wallet, label: 'Accounts', route: '/accounts'),
     _NavItem(icon: Icons.bar_chart_outlined, selectedIcon: Icons.bar_chart, label: 'Reports', route: '/reports'),
     _NavItem(icon: Icons.settings_outlined, selectedIcon: Icons.settings, label: 'Settings', route: '/settings'),
@@ -51,8 +58,7 @@ class _MainShellState extends State<MainShell> {
 
     int index = 0;
     for (int i = 0; i < _navItems.length; i++) {
-      final route = _navItems[i].route;
-      if (location == route || (route != '/' && location.startsWith(route))) {
+      if (_navItems[i].matches(location)) {
         index = i;
         break;
       }
@@ -64,9 +70,13 @@ class _MainShellState extends State<MainShell> {
   }
 
   void _onNavTap(int index) {
-    if (index != _currentIndex) {
+    final route = _navItems[index].route;
+    // Also go when the tab is already highlighted but we're on one of its
+    // inner screens (e.g. Bookings under Transactions).
+    if (index != _currentIndex ||
+        GoRouterState.of(context).matchedLocation != route) {
       setState(() => _currentIndex = index);
-      context.go(_navItems[index].route);
+      context.go(route);
     }
   }
 
@@ -261,7 +271,7 @@ class _SideNav extends StatelessWidget {
       minWidth: _MainShellState._railWidth,
       minExtendedWidth: _MainShellState._sidebarWidth,
       backgroundColor: AppColors.surface,
-      indicatorColor: AppColors.primary.withOpacity(0.12),
+      indicatorColor: AppColors.primary.withValues(alpha: 0.12),
       selectedIndex: selectedIndex,
       onDestinationSelected: onSelected,
       labelType: extended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
@@ -270,13 +280,14 @@ class _SideNav extends StatelessWidget {
         fontWeight: FontWeight.w600,
       ),
       leading: leading,
-      destinations: items
-          .map((item) => NavigationRailDestination(
-                icon: Icon(item.icon),
-                selectedIcon: Icon(item.selectedIcon, color: AppColors.primary),
-                label: Text(item.label),
-              ))
-          .toList(),
+      destinations: [
+        for (final item in items)
+          NavigationRailDestination(
+            icon: Icon(item.icon),
+            selectedIcon: Icon(item.selectedIcon, color: AppColors.primary),
+            label: Text(item.label),
+          ),
+      ],
     );
   }
 }
@@ -287,10 +298,21 @@ class _NavItem {
   final String label;
   final String route;
 
+  /// Other top-level screens that belong under this tab.
+  final List<String> sections;
+
   const _NavItem({
     required this.icon,
     required this.selectedIcon,
     required this.label,
     required this.route,
+    this.sections = const [],
   });
+
+  bool matches(String location) {
+    bool under(String prefix) =>
+        location == prefix || location.startsWith('$prefix/');
+    if (route == '/') return location == '/';
+    return under(route) || sections.any(under);
+  }
 }

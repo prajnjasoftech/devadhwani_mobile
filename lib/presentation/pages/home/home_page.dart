@@ -150,7 +150,7 @@ class _MonthlyStatsCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                _QuickStatsLayout(
+                const _QuickStatsLayout(
                   stats: [
                     _QuickStat(label: 'Income', value: '-', color: AppColors.success),
                     _QuickStat(label: 'Expense', value: '-', color: AppColors.error),
@@ -269,21 +269,27 @@ class _MenuGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      // Tiles keep roughly the same size; more columns appear as the
-      // screen gets wider (3 on a phone).
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 160,
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 1,
-      ),
-      itemCount: _menuItems.length,
-      itemBuilder: (context, index) {
-        final item = _menuItems[index];
-        return _MenuItemCard(item: item);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 2 rows of 3 on phones and narrow tablets; all 6 tiles in one
+        // row once each tile can be at least 120px wide. Either way the
+        // rows are full, with no gaps at the end.
+        final columns = constraints.maxWidth >= 720 ? 6 : 3;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 1,
+          ),
+          itemCount: _menuItems.length,
+          itemBuilder: (context, index) {
+            final item = _menuItems[index];
+            return _MenuItemCard(item: item);
+          },
+        );
       },
     );
   }
