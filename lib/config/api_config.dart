@@ -41,6 +41,10 @@ class ApiConfig {
   static const String deityList = '/deities';
   static String deity(int id) => '/deities/$id';
 
+  // Pooja management endpoints (Settings > Poojas)
+  static const String poojaList = '/poojas';
+  static String pooja(int id) => '/poojas/$id';
+
   // Devotee endpoints
   static const String devotees = '/devotees';
   static String devotee(int id) => '/devotees/$id';

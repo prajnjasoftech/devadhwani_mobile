@@ -14,6 +14,8 @@ import '../../presentation/bloc/deity/deity_list_bloc.dart';
 import '../../presentation/bloc/devotee/devotee_bloc.dart';
 import '../../presentation/bloc/donation/donation_bloc.dart';
 import '../../presentation/bloc/lookup/lookup_bloc.dart';
+import '../../presentation/bloc/pooja/pooja_form_cubit.dart';
+import '../../presentation/bloc/pooja/pooja_list_bloc.dart';
 import '../../presentation/bloc/purchase/purchase_bloc.dart';
 import '../../presentation/bloc/expense/expense_bloc.dart';
 import '../../presentation/bloc/report/report_bloc.dart';
@@ -32,6 +34,8 @@ import '../../presentation/pages/donation/donation_list_page.dart';
 import '../../presentation/pages/accounts/accounts_page.dart';
 import '../../presentation/pages/calendar/calendar_page.dart';
 import '../../presentation/pages/home/home_page.dart';
+import '../../presentation/pages/pooja/pooja_form_page.dart';
+import '../../presentation/pages/pooja/pooja_list_page.dart';
 import '../../presentation/pages/profile/profile_page.dart';
 import '../../presentation/pages/purchase/purchase_list_page.dart';
 import '../../presentation/pages/expense/expense_list_page.dart';
@@ -272,12 +276,36 @@ class AppRouter {
                   ),
                 ],
               ),
-              // Placeholder routes for settings pages (to be implemented)
               GoRoute(
                 path: 'poojas',
                 name: 'poojas-settings',
-                builder: (context, state) => const _PlaceholderPage(title: 'Poojas'),
+                builder: (context, state) => BlocProvider(
+                  create: (_) => sl<PoojaListBloc>(),
+                  child: const PoojaListPage(),
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    name: 'pooja-create',
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => PoojaFormCubit(repository: sl()),
+                      child: const PoojaFormPage(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':id/edit',
+                    name: 'pooja-edit',
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => PoojaFormCubit(
+                        repository: sl(),
+                        poojaId: int.parse(state.pathParameters['id']!),
+                      )..load(),
+                      child: const PoojaFormPage(),
+                    ),
+                  ),
+                ],
               ),
+              // Placeholder routes for settings pages (to be implemented)
               GoRoute(
                 path: 'employees',
                 name: 'employees-settings',
