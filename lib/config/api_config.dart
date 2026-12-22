@@ -55,17 +55,27 @@ class ApiConfig {
   static const String donationHeads = '/donation-heads';
   static const String assetTypes = '/asset-types';
 
-  // Purchase endpoints
+  // Purchase endpoints (web: Purchases, Manage Vendors)
   static const String purchases = '/purchases';
+  static const String purchaseStats = '/purchases/stats';
   static String purchase(int id) => '/purchases/$id';
+  static String purchasePayment(int id) => '/purchases/$id/payment';
   static const String vendors = '/vendors';
+  static const String vendorsAll = '/vendors/all';
+  static String vendor(int id) => '/vendors/$id';
   static const String purchaseCategories = '/purchase-categories';
+  static const String purchaseCategoriesAll = '/purchase-categories/all';
   static const String purchasePurposes = '/purchase-purposes';
+  static const String purchasePurposesAll = '/purchase-purposes/all';
 
-  // Expense endpoints
+  // Expense endpoints (web: Expenses, Manage Categories)
   static const String expenses = '/expenses';
+  static const String expenseStats = '/expenses/stats';
   static String expense(int id) => '/expenses/$id';
+  static String expensePayment(int id) => '/expenses/$id/payment';
   static const String expenseCategories = '/expense-categories';
+  static const String expenseCategoriesAll = '/expense-categories/all';
+  static String expenseCategory(int id) => '/expense-categories/$id';
 
   // Report endpoints
   static const String dailyReport = '/reports/daily';

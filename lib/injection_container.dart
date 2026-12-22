@@ -53,8 +53,6 @@ import 'presentation/bloc/pooja/pooja_list_bloc.dart';
 import 'presentation/bloc/devotee/devotee_bloc.dart';
 import 'presentation/bloc/donation/donation_bloc.dart';
 import 'presentation/bloc/lookup/lookup_bloc.dart';
-import 'presentation/bloc/purchase/purchase_bloc.dart';
-import 'presentation/bloc/expense/expense_bloc.dart';
 import 'presentation/bloc/report/report_bloc.dart';
 
 final sl = GetIt.instance;
@@ -239,14 +237,6 @@ Future<void> init() async {
 
   sl.registerFactory<DonationBloc>(
     () => DonationBloc(repository: sl()),
-  );
-
-  sl.registerFactory<PurchaseBloc>(
-    () => PurchaseBloc(repository: sl()),
-  );
-
-  sl.registerFactory<ExpenseBloc>(
-    () => ExpenseBloc(repository: sl()),
   );
 
   sl.registerFactory<ReportBloc>(

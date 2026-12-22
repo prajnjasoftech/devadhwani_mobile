@@ -16,8 +16,8 @@ import '../../presentation/bloc/donation/donation_bloc.dart';
 import '../../presentation/bloc/lookup/lookup_bloc.dart';
 import '../../presentation/bloc/pooja/pooja_form_cubit.dart';
 import '../../presentation/bloc/pooja/pooja_list_bloc.dart';
-import '../../presentation/bloc/purchase/purchase_bloc.dart';
-import '../../presentation/bloc/expense/expense_bloc.dart';
+import '../../presentation/bloc/purchase/purchase_cubits.dart';
+import '../../presentation/bloc/expense/expense_cubits.dart';
 import '../../presentation/bloc/report/report_bloc.dart';
 import '../../presentation/pages/auth/login_page.dart';
 import '../../presentation/pages/auth/reset_password_page.dart';
@@ -38,7 +38,13 @@ import '../../presentation/pages/pooja/pooja_form_page.dart';
 import '../../presentation/pages/pooja/pooja_list_page.dart';
 import '../../presentation/pages/profile/profile_page.dart';
 import '../../presentation/pages/purchase/purchase_list_page.dart';
+import '../../presentation/pages/purchase/purchase_form_page.dart';
+import '../../presentation/pages/purchase/vendor_list_page.dart';
+import '../../presentation/pages/purchase/vendor_form_page.dart';
 import '../../presentation/pages/expense/expense_list_page.dart';
+import '../../presentation/pages/expense/expense_form_page.dart';
+import '../../presentation/pages/expense/expense_category_list_page.dart';
+import '../../presentation/pages/expense/expense_category_form_page.dart';
 import '../../presentation/pages/report/daily_report_page.dart';
 import '../../presentation/pages/settings/settings_page.dart';
 import '../../presentation/pages/settings/printer_settings_page.dart';
@@ -163,24 +169,136 @@ class AppRouter {
             ),
           ),
 
-          // Purchases
+          // Purchases (web: /purchases, /purchases/vendors)
           GoRoute(
             path: '/purchases',
             name: 'purchases',
-            builder: (context, state) => BlocProvider(
-              create: (_) => sl<PurchaseBloc>(),
+            builder: (context, state) => MultiBlocProvider(
+              providers: [
+                BlocProvider(create: (_) => PurchaseListCubit(sl())),
+                BlocProvider(
+                  create: (_) => purchaseOverviewCubit(sl(), sl()),
+                ),
+              ],
               child: const PurchaseListPage(),
             ),
+            routes: [
+              GoRoute(
+                path: 'new',
+                name: 'purchase-create',
+                builder: (context, state) => BlocProvider(
+                  create: (_) => purchaseFormCubit(sl(), sl()),
+                  child: const PurchaseFormPage(),
+                ),
+              ),
+              GoRoute(
+                path: 'vendors',
+                name: 'vendors',
+                builder: (context, state) => BlocProvider(
+                  create: (_) => VendorListCubit(sl()),
+                  child: const VendorListPage(),
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    name: 'vendor-create',
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => vendorFormCubit(sl()),
+                      child: const VendorFormPage(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':id/edit',
+                    name: 'vendor-edit',
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => vendorFormCubit(
+                        sl(),
+                        vendorId: int.parse(state.pathParameters['id']!),
+                      ),
+                      child: const VendorFormPage(),
+                    ),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: ':id/edit',
+                name: 'purchase-edit',
+                builder: (context, state) => BlocProvider(
+                  create: (_) => purchaseFormCubit(
+                    sl(),
+                    sl(),
+                    purchaseId: int.parse(state.pathParameters['id']!),
+                  ),
+                  child: const PurchaseFormPage(),
+                ),
+              ),
+            ],
           ),
 
-          // Expenses
+          // Expenses (web: /expenses, /expenses/categories)
           GoRoute(
             path: '/expenses',
             name: 'expenses',
-            builder: (context, state) => BlocProvider(
-              create: (_) => sl<ExpenseBloc>(),
+            builder: (context, state) => MultiBlocProvider(
+              providers: [
+                BlocProvider(create: (_) => ExpenseListCubit(sl())),
+                BlocProvider(
+                  create: (_) => expenseOverviewCubit(sl(), sl()),
+                ),
+              ],
               child: const ExpenseListPage(),
             ),
+            routes: [
+              GoRoute(
+                path: 'new',
+                name: 'expense-create',
+                builder: (context, state) => BlocProvider(
+                  create: (_) => expenseFormCubit(sl(), sl()),
+                  child: const ExpenseFormPage(),
+                ),
+              ),
+              GoRoute(
+                path: 'categories',
+                name: 'expense-categories',
+                builder: (context, state) => BlocProvider(
+                  create: (_) => ExpenseCategoryListCubit(sl()),
+                  child: const ExpenseCategoryListPage(),
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    name: 'expense-category-create',
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => expenseCategoryFormCubit(sl()),
+                      child: const ExpenseCategoryFormPage(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: ':id/edit',
+                    name: 'expense-category-edit',
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => expenseCategoryFormCubit(
+                        sl(),
+                        categoryId: int.parse(state.pathParameters['id']!),
+                      ),
+                      child: const ExpenseCategoryFormPage(),
+                    ),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: ':id/edit',
+                name: 'expense-edit',
+                builder: (context, state) => BlocProvider(
+                  create: (_) => expenseFormCubit(
+                    sl(),
+                    sl(),
+                    expenseId: int.parse(state.pathParameters['id']!),
+                  ),
+                  child: const ExpenseFormPage(),
+                ),
+              ),
+            ],
           ),
 
           // Reports
