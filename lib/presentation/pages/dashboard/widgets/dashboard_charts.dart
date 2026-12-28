@@ -276,10 +276,16 @@ class SourceDonutChart extends StatelessWidget {
   final List<DonutSlice> slices;
   final String emptyMessage;
 
+  /// Text in the middle; the total of the slices unless given.
+  final String centerLabel;
+  final String? centerValue;
+
   const SourceDonutChart({
     super.key,
     required this.slices,
     required this.emptyMessage,
+    this.centerLabel = 'Total',
+    this.centerValue,
   });
 
   @override
@@ -317,9 +323,9 @@ class SourceDonutChart extends StatelessWidget {
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Total', style: AppTextStyles.caption),
+                  Text(centerLabel, style: AppTextStyles.caption),
                   Text(
-                    Formatters.currencyCompact(total),
+                    centerValue ?? Formatters.currencyCompact(total),
                     style: AppTextStyles.subtitle1
                         .copyWith(fontWeight: FontWeight.w700),
                   ),

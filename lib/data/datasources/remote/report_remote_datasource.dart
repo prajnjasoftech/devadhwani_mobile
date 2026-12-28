@@ -6,7 +6,7 @@ import '../../../core/error/failures.dart';
 import '../../models/report_model.dart';
 
 abstract class ReportRemoteDataSource {
-  Future<Either<Failure, DailyReportModel>> getDailyReport({DateTime? date});
+  Future<Either<Failure, FinancialReport>> getReport(ReportRange range);
 }
 
 class ReportRemoteDataSourceImpl implements ReportRemoteDataSource {
@@ -16,20 +16,13 @@ class ReportRemoteDataSourceImpl implements ReportRemoteDataSource {
       : _apiClient = apiClient;
 
   @override
-  Future<Either<Failure, DailyReportModel>> getDailyReport({DateTime? date}) async {
-    final queryParams = <String, dynamic>{};
-    if (date != null) {
-      queryParams['date'] = date.toIso8601String().split('T')[0];
-    }
-
+  Future<Either<Failure, FinancialReport>> getReport(ReportRange range) {
     return _apiClient.get(
       path: ApiConfig.dailyReport,
-      queryParameters: queryParams.isEmpty ? null : queryParams,
-      fromJson: (json) {
-        final data = json as Map<String, dynamic>;
-        final reportData = data['data'] ?? data;
-        return DailyReportModel.fromJson(reportData as Map<String, dynamic>);
-      },
+      queryParameters: range.toQuery(),
+      fromJson: (json) => FinancialReport.fromJson(
+        (json as Map<String, dynamic>)['data'] as Map<String, dynamic>,
+      ),
     );
   }
 }

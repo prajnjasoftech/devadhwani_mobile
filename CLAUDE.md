@@ -17,7 +17,7 @@ This is the Flutter mobile app for **Devadhwani** - a temple management and pooj
 | Transactions | Done | Groups Bookings, Donations, Purchases, Expenses |
 | Accounts | Placeholder | Accounts & Ledger |
 | Calendar | Placeholder | Calendar with date selection |
-| Reports | Done | Daily reports |
+| Reports | Done | Financial Report as on the web: periods, charts, income/expense/pending tables, PDF and thermal print |
 | Settings | Done | Master data, user management, app settings |
 | Deities | Done | Settings > Deities: list, search, type filter, add/edit with image, delete |
 | Employees | Done | Settings > Employees: list, add/edit, monthly salaries (generate, pay), other payments |
@@ -31,7 +31,7 @@ This is the Flutter mobile app for **Devadhwani** - a temple management and pooj
 | Home | `/` | Dashboard with stats + menu grid |
 | Transactions | `/transactions` | Bookings, Donations, Purchases, Expenses |
 | Accounts | `/accounts` | Accounts & Ledger |
-| Reports | `/reports` | Daily reports |
+| Reports | `/reports` | Financial Report for a period |
 | Settings | `/settings` | All settings |
 
 ### Home Screen Layout

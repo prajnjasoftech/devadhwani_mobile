@@ -12,7 +12,6 @@ class ReportRepositoryImpl implements ReportRepository {
       : _remoteDataSource = remoteDataSource;
 
   @override
-  Future<Either<Failure, DailyReportModel>> getDailyReport({DateTime? date}) {
-    return _remoteDataSource.getDailyReport(date: date);
-  }
+  Future<Either<Failure, FinancialReport>> getReport(ReportRange range) =>
+      _remoteDataSource.getReport(range);
 }

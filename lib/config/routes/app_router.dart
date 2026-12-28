@@ -21,7 +21,7 @@ import '../../presentation/bloc/common/loadable_cubit.dart';
 import '../../presentation/bloc/employee/employee_cubits.dart';
 import '../../domain/repositories/employee_repository.dart';
 import '../../presentation/bloc/expense/expense_cubits.dart';
-import '../../presentation/bloc/report/report_bloc.dart';
+import '../../presentation/bloc/report/report_cubit.dart';
 import '../../presentation/pages/auth/login_page.dart';
 import '../../presentation/pages/auth/reset_password_page.dart';
 import '../../presentation/pages/auth/splash_page.dart';
@@ -53,7 +53,7 @@ import '../../presentation/pages/expense/expense_list_page.dart';
 import '../../presentation/pages/expense/expense_form_page.dart';
 import '../../presentation/pages/expense/expense_category_list_page.dart';
 import '../../presentation/pages/expense/expense_category_form_page.dart';
-import '../../presentation/pages/report/daily_report_page.dart';
+import '../../presentation/pages/report/financial_report_page.dart';
 import '../../presentation/pages/settings/settings_page.dart';
 import '../../presentation/pages/settings/printer_settings_page.dart';
 import '../../presentation/pages/shell/main_shell.dart';
@@ -314,8 +314,8 @@ class AppRouter {
             path: '/reports',
             name: 'reports',
             builder: (context, state) => BlocProvider(
-              create: (_) => sl<ReportBloc>(),
-              child: const DailyReportPage(),
+              create: (_) => sl<ReportCubit>(),
+              child: const FinancialReportPage(),
             ),
           ),
 
