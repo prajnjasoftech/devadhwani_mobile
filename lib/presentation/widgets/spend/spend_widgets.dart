@@ -327,6 +327,7 @@ class SpendDateField extends StatelessWidget {
   final ValueChanged<DateTime?> onChanged;
   final bool clearable;
   final bool enabled;
+  final DateTime? firstDate;
   final DateTime? lastDate;
 
   const SpendDateField({
@@ -336,6 +337,7 @@ class SpendDateField extends StatelessWidget {
     required this.onChanged,
     this.clearable = true,
     this.enabled = true,
+    this.firstDate,
     this.lastDate,
   });
 
@@ -349,7 +351,7 @@ class SpendDateField extends StatelessWidget {
               final picked = await showDatePicker(
                 context: context,
                 initialDate: value ?? now,
-                firstDate: DateTime(now.year - 10),
+                firstDate: firstDate ?? DateTime(now.year - 10),
                 lastDate: lastDate ?? DateTime(now.year + 5),
               );
               if (picked != null) onChanged(picked);
@@ -891,6 +893,7 @@ Future<bool?> showRecordedDialog({
   required BuildContext context,
   required String title,
   required String number,
+  Widget? details,
 }) {
   return showDialog<bool>(
     context: context,
@@ -916,6 +919,7 @@ Future<bool?> showRecordedDialog({
           Text(title, style: AppTextStyles.subtitle1, textAlign: TextAlign.center),
           const SizedBox(height: 8),
           Text(number, style: AppTextStyles.body2),
+          if (details != null) ...[const SizedBox(height: 16), details],
         ],
       ),
       actionsAlignment: MainAxisAlignment.center,

@@ -77,6 +77,19 @@ class ApiConfig {
   static const String expenseCategoriesAll = '/expense-categories/all';
   static String expenseCategory(int id) => '/expense-categories/$id';
 
+  // Employee endpoints (Settings > Employees)
+  static const String employees = '/employees';
+  static const String employeesAll = '/employees/all';
+  static const String employeeStats = '/employees/stats';
+  static String employee(int id) => '/employees/$id';
+  static const String employeeSalaries = '/employee-salaries';
+  static const String employeeSalariesGenerate = '/employee-salaries/generate';
+  static String employeeSalaryPay(int id) => '/employee-salaries/$id/pay';
+  static const String employeePayments = '/employee-payments';
+  static const String employeePaymentStats = '/employee-payments/stats';
+  static String employeePayment(int id) => '/employee-payments/$id';
+  static const String rolesAll = '/roles/all';
+
   // Report endpoints
   static const String dailyReport = '/reports/daily';
 }

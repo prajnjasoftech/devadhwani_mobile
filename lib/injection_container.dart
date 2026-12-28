@@ -20,6 +20,7 @@ import 'data/datasources/remote/pooja_remote_datasource.dart';
 import 'data/datasources/remote/devotee_remote_datasource.dart';
 import 'data/datasources/remote/donation_remote_datasource.dart';
 import 'data/datasources/remote/purchase_remote_datasource.dart';
+import 'data/datasources/remote/employee_remote_datasource.dart';
 import 'data/datasources/remote/expense_remote_datasource.dart';
 import 'data/datasources/remote/report_remote_datasource.dart';
 import 'data/repositories/deity_repository_impl.dart';
@@ -27,6 +28,7 @@ import 'data/repositories/pooja_repository_impl.dart';
 import 'data/repositories/devotee_repository_impl.dart';
 import 'data/repositories/donation_repository_impl.dart';
 import 'data/repositories/purchase_repository_impl.dart';
+import 'data/repositories/employee_repository_impl.dart';
 import 'data/repositories/expense_repository_impl.dart';
 import 'data/repositories/report_repository_impl.dart';
 import 'data/repositories/lookup_repository_impl.dart';
@@ -40,6 +42,7 @@ import 'domain/repositories/devotee_repository.dart';
 import 'domain/repositories/donation_repository.dart';
 import 'domain/repositories/lookup_repository.dart';
 import 'domain/repositories/purchase_repository.dart';
+import 'domain/repositories/employee_repository.dart';
 import 'domain/repositories/expense_repository.dart';
 import 'domain/repositories/report_repository.dart';
 import 'presentation/bloc/auth/auth_bloc.dart';
@@ -133,6 +136,10 @@ Future<void> init() async {
     () => ExpenseRemoteDataSourceImpl(apiClient: sl()),
   );
 
+  sl.registerLazySingleton<EmployeeRemoteDataSource>(
+    () => EmployeeRemoteDataSourceImpl(apiClient: sl()),
+  );
+
   sl.registerLazySingleton<ReportRemoteDataSource>(
     () => ReportRemoteDataSourceImpl(apiClient: sl()),
   );
@@ -183,6 +190,10 @@ Future<void> init() async {
 
   sl.registerLazySingleton<ExpenseRepository>(
     () => ExpenseRepositoryImpl(remoteDataSource: sl()),
+  );
+
+  sl.registerLazySingleton<EmployeeRepository>(
+    () => EmployeeRepositoryImpl(remoteDataSource: sl()),
   );
 
   sl.registerLazySingleton<ReportRepository>(

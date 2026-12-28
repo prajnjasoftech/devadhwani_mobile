@@ -20,6 +20,7 @@ This is the Flutter mobile app for **Devadhwani** - a temple management and pooj
 | Reports | Done | Daily reports |
 | Settings | Done | Master data, user management, app settings |
 | Deities | Done | Settings > Deities: list, search, type filter, add/edit with image, delete |
+| Employees | Done | Settings > Employees: list, add/edit, monthly salaries (generate, pay), other payments |
 | Printing | Done | Bluetooth thermal printer support with receipt PDF generation |
 
 ## Navigation Structure
@@ -295,7 +296,7 @@ The app supports Bluetooth thermal printers for printing booking receipts.
 ## Pending Implementation
 1. **Accounts Page** - Currently placeholder, needs actual accounts list and ledger
 2. **Calendar Page** - Has calendar widget, needs API integration for pooja schedule
-3. **Settings Sub-pages** - Poojas, Employees, Users, Roles, Temple Settings are placeholders (Deities is done)
+3. **Settings Sub-pages** - Users, Roles, Temple Settings are placeholders (Deities, Poojas and Employees are done)
 
 ## Adding New Features
 1. Create model in `data/models/`

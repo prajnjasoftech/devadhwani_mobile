@@ -17,6 +17,9 @@ import '../../presentation/bloc/lookup/lookup_bloc.dart';
 import '../../presentation/bloc/pooja/pooja_form_cubit.dart';
 import '../../presentation/bloc/pooja/pooja_list_bloc.dart';
 import '../../presentation/bloc/purchase/purchase_cubits.dart';
+import '../../presentation/bloc/common/loadable_cubit.dart';
+import '../../presentation/bloc/employee/employee_cubits.dart';
+import '../../domain/repositories/employee_repository.dart';
 import '../../presentation/bloc/expense/expense_cubits.dart';
 import '../../presentation/bloc/report/report_bloc.dart';
 import '../../presentation/pages/auth/login_page.dart';
@@ -41,6 +44,11 @@ import '../../presentation/pages/purchase/purchase_list_page.dart';
 import '../../presentation/pages/purchase/purchase_form_page.dart';
 import '../../presentation/pages/purchase/vendor_list_page.dart';
 import '../../presentation/pages/purchase/vendor_form_page.dart';
+import '../../presentation/pages/employee/employee_form_page.dart';
+import '../../presentation/pages/employee/employee_list_page.dart';
+import '../../presentation/pages/employee/employee_payment_form_page.dart';
+import '../../presentation/pages/employee/employee_payment_list_page.dart';
+import '../../presentation/pages/employee/employee_salary_list_page.dart';
 import '../../presentation/pages/expense/expense_list_page.dart';
 import '../../presentation/pages/expense/expense_form_page.dart';
 import '../../presentation/pages/expense/expense_category_list_page.dart';
@@ -423,12 +431,95 @@ class AppRouter {
                   ),
                 ],
               ),
-              // Placeholder routes for settings pages (to be implemented)
               GoRoute(
                 path: 'employees',
                 name: 'employees-settings',
-                builder: (context, state) => const _PlaceholderPage(title: 'Employees'),
+                builder: (context, state) => MultiBlocProvider(
+                  providers: [
+                    BlocProvider(create: (_) => EmployeeListCubit(sl())),
+                    BlocProvider(
+                      create: (_) => LoadableCubit(
+                        sl<EmployeeRepository>().getStats,
+                      ),
+                    ),
+                  ],
+                  child: const EmployeeListPage(),
+                ),
+                routes: [
+                  GoRoute(
+                    path: 'new',
+                    name: 'employee-create',
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => employeeFormCubit(sl()),
+                      child: const EmployeeFormPage(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'salaries',
+                    name: 'employee-salaries',
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => SalaryListCubit(sl()),
+                      child: const EmployeeSalaryListPage(),
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'payments',
+                    name: 'employee-payments',
+                    builder: (context, state) => MultiBlocProvider(
+                      providers: [
+                        BlocProvider(
+                          create: (_) => EmployeePaymentListCubit(sl()),
+                        ),
+                        BlocProvider(
+                          create: (_) => LoadableCubit(
+                            sl<EmployeeRepository>().getPaymentStats,
+                          ),
+                        ),
+                        BlocProvider(
+                          create: (_) => LoadableCubit(
+                            sl<EmployeeRepository>().getActiveEmployees,
+                          ),
+                        ),
+                      ],
+                      child: const EmployeePaymentListPage(),
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'new',
+                        name: 'employee-payment-create',
+                        builder: (context, state) => BlocProvider(
+                          create: (_) => employeePaymentFormCubit(sl(), sl()),
+                          child: const EmployeePaymentFormPage(),
+                        ),
+                      ),
+                      GoRoute(
+                        path: ':id/edit',
+                        name: 'employee-payment-edit',
+                        builder: (context, state) => BlocProvider(
+                          create: (_) => employeePaymentFormCubit(
+                            sl(),
+                            sl(),
+                            paymentId: int.parse(state.pathParameters['id']!),
+                          ),
+                          child: const EmployeePaymentFormPage(),
+                        ),
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    path: ':id/edit',
+                    name: 'employee-edit',
+                    builder: (context, state) => BlocProvider(
+                      create: (_) => employeeFormCubit(
+                        sl(),
+                        employeeId: int.parse(state.pathParameters['id']!),
+                      ),
+                      child: const EmployeeFormPage(),
+                    ),
+                  ),
+                ],
               ),
+              // Placeholder routes for settings pages (to be implemented)
               GoRoute(
                 path: 'users',
                 name: 'users-settings',

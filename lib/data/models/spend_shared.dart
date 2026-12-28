@@ -41,15 +41,19 @@ String? toNullableString(dynamic value) {
   return text.isEmpty ? null : text;
 }
 
-/// Reads a date-only column ("2026-12-22" or "2026-12-22T00:00:00.000000Z")
-/// as a local calendar date, so the day never shifts with the time zone.
+/// Reads a date-only column ("2026-12-22") as a calendar date.
+///
+/// Laravel sends such a column as a UTC timestamp of midnight at the
+/// server, which runs on Indian time: 22 Dec arrives as
+/// "2026-12-21T18:30:00.000000Z". So timestamps are read in Indian time,
+/// whatever the phone's own time zone is.
 DateTime parseDateOnly(dynamic value) {
-  final text = value?.toString() ?? '';
-  if (text.length >= 10) {
-    final parsed = DateTime.tryParse(text.substring(0, 10));
-    if (parsed != null) return parsed;
-  }
-  return DateTime.now();
+  final parsed = DateTime.tryParse(value?.toString() ?? '');
+  if (parsed == null) return DateTime.now();
+  final day = parsed.isUtc
+      ? parsed.add(const Duration(hours: 5, minutes: 30))
+      : parsed;
+  return DateTime(day.year, day.month, day.day);
 }
 
 final _apiDate = DateFormat('yyyy-MM-dd');
