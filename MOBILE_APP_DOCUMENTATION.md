@@ -152,19 +152,19 @@
 ### 4.7 Purchases
 | Feature | Status | Description |
 |---------|--------|-------------|
-| Purchase List | 🔲 Planned | All purchases |
-| Create Purchase | 🔲 Planned | Vendor, items, amount |
-| Vendor Selection | 🔲 Planned | Select/add vendor |
-| Payment Status | 🔲 Planned | Mark as paid |
-| Categories | 🔲 Planned | Flowers, ghee, etc. |
+| Purchase List | ✅ Done | Totals, search and filters |
+| Create/Edit Purchase | ✅ Done | Vendor, items, amount |
+| Vendors | ✅ Done | List, add/edit, activate/deactivate |
+| Payments | ✅ Done | Payment status, add payment |
+| Categories | ✅ Done | Select or quick add |
 
 ### 4.8 Expenses
 | Feature | Status | Description |
 |---------|--------|-------------|
-| Expense List | 🔲 Planned | All expenses |
-| Create Expense | 🔲 Planned | Category, amount |
-| Payment Status | 🔲 Planned | Track payment |
-| Categories | 🔲 Planned | Electricity, maintenance |
+| Expense List | ✅ Done | Totals, search and filters |
+| Create/Edit Expense | ✅ Done | Category, amount |
+| Payments | ✅ Done | Payment status, add payment |
+| Categories | ✅ Done | List, add/edit, activate/deactivate |
 
 ### 4.9 Calendar & Panchang
 | Feature | Status | Description |
@@ -178,17 +178,24 @@
 ### 4.10 Reports
 | Feature | Status | Description |
 |---------|--------|-------------|
-| Daily Report | 🔲 Planned | Income/expense summary |
-| Date Range Filter | 🔲 Planned | Custom date selection |
-| Print Report | 🔲 Planned | Thermal printer output |
-| Pending Summary | 🔲 Planned | Receivables/payables |
+| Financial Report | ✅ Done | Income, expenses and net balance, with tables as on the web |
+| Period Filter | ✅ Done | Today, Yesterday, This Week, This Month, Last Month, This Year, Custom Range |
+| Charts | ✅ Done | Income vs Expenses, Category Breakdown, Paid vs Pending |
+| Pending Summary | ✅ Done | Receivables and payables |
+| PDF | ✅ Done | Full report on A4: print, save or share |
+| Print Report | ✅ Done | Thermal receipt; pending amounts as totals only |
 
-### 4.11 Employee Payments
+### 4.11 Employees
+Found under Settings > Employees. Buttons follow the user's employee permissions.
+
 | Feature | Status | Description |
 |---------|--------|-------------|
-| Payment List | 🔲 Planned | Bonus, advance, etc. |
-| Create Payment | 🔲 Planned | Select employee, type |
-| Payment Types | 🔲 Planned | Bonus/advance/reimbursement |
+| Employee List | ✅ Done | Totals, search, activate/deactivate |
+| Add/Edit Employee | ✅ Done | Personal, salary, ID and bank details; optional app login when adding |
+| Salaries | ✅ Done | View by month and status, generate for active employees, pay |
+| Other Payments | ✅ Done | Bonus, advance, reimbursement, etc.: list, add, edit, delete |
+
+**Known issue:** editing the amount of an "other payment", or deleting one, does not correct the account balance. This needs a server fix; the app shows a warning.
 
 ### 4.12 Settings & Profile
 | Feature | Status | Description |
@@ -216,7 +223,7 @@
 | **Payment Receipt** | Payment number, booking ref, amount, mode, date |
 | **Donation Receipt** | Donation number, donor, amount, head, date |
 | **Daily Pooja List** | Date, pooja name, devotees with nakshatra |
-| **Daily Report** | Date range, income summary, expense summary |
+| **Financial Report** | Period, income and expense tables, net balance, pending totals |
 
 ### 5.3 Print Features
 | Feature | Description |
@@ -244,6 +251,7 @@ lib/
 │           ├── booking_receipt.dart
 │           ├── payment_receipt.dart
 │           ├── donation_receipt.dart
+│           ├── financial_report_receipt.dart
 │           └── daily_pooja_list.dart
 ```
 
@@ -403,14 +411,23 @@ Auth: Laravel Sanctum (Bearer Token)
 #### Reports
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | /reports/daily | Daily report |
+| GET | /reports/daily | Financial Report (`start_date`, `end_date`) |
 
 #### Employees
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | GET | /employees | List employees |
-| GET | /employee-payments | List payments |
+| POST | /employees | Create employee |
+| PUT | /employees/{id} | Update employee |
+| GET | /employees/stats | Employee totals |
+| GET | /employee-salaries | List salaries |
+| POST | /employee-salaries/generate | Generate a month's salaries |
+| POST | /employee-salaries/{id}/pay | Pay a salary |
+| GET | /employee-payments | List other payments |
 | POST | /employee-payments | Create payment |
+| PUT | /employee-payments/{id} | Update payment |
+| DELETE | /employee-payments/{id} | Delete payment |
+| GET | /employee-payments/stats | Payment totals |
 
 ---
 
@@ -551,7 +568,8 @@ Edit `lib/config/theme/app_theme.dart`:
 | 1.0.0 | - | Initial release with bookings |
 | 1.1.0 | Planned | Daily poojas, printer support |
 | 1.2.0 | Planned | Donations, purchases, expenses |
-| 1.3.0 | Planned | Calendar, reports |
+| 1.3.0 | Planned | Calendar |
+| Unreleased | December 2026 | Employees and Financial Report as on the web; API requests no longer written to the device log |
 | 2.0.0 | Planned | Offline mode, full features |
 
 ---
@@ -566,4 +584,4 @@ For technical support and issues:
 ---
 
 *Document Version: 1.0*
-*Last Updated: June 2026*
+*Last Updated: December 2026*

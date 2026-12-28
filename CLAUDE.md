@@ -20,6 +20,8 @@ This is the Flutter mobile app for **Devadhwani** - a temple management and pooj
 | Reports | Done | Financial Report as on the web: periods, charts, income/expense/pending tables, PDF and thermal print |
 | Settings | Done | Master data, user management, app settings |
 | Deities | Done | Settings > Deities: list, search, type filter, add/edit with image, delete |
+| Poojas | Done | Settings > Poojas: list, add/edit |
+| Purchases & Expenses | Done | Lists with stats and filters, record/edit, add payment, vendors, expense categories |
 | Employees | Done | Settings > Employees: list, add/edit, monthly salaries (generate, pay), other payments |
 | Printing | Done | Bluetooth thermal printer support with receipt PDF generation |
 
@@ -148,6 +150,8 @@ lib/
 - `POST /bookings/{id}/payments` - Add payment
 - `GET /daily-poojas` - Today's pooja schedule
 - `GET /calendar/month` - Calendar month data
+- `GET /reports/daily?start_date=&end_date=` - Financial Report for a period
+- `GET /employees`, `/employee-salaries`, `/employee-payments` - Employee module
 
 ## Dashboard Stats API Response
 `GET /dashboard/summary` returns:
@@ -241,6 +245,9 @@ Android requires cleartext traffic enabled in `android/app/src/main/AndroidManif
 - `lib/presentation/widgets/booking/receipt_pdf.dart` - PDF receipt generation
 - `lib/presentation/pages/dashboard/widgets/dashboard_charts.dart` - Dashboard charts
 - `lib/core/utils/nakshatra_names.dart` - Malayalam nakshatra name mappings
+- `lib/data/models/employee_model.dart`, `lib/presentation/pages/employee/` - Employee module
+- `lib/data/models/report_model.dart`, `lib/presentation/pages/report/financial_report_page.dart` - Financial Report
+- `lib/presentation/widgets/report/` - Report charts and A4 PDF
 
 ## Branding & Theme
 - **App Icon:** Devadhwani logo (all platforms)
@@ -297,6 +304,18 @@ The app supports Bluetooth thermal printers for printing booking receipts.
 1. **Accounts Page** - Currently placeholder, needs actual accounts list and ledger
 2. **Calendar Page** - Has calendar widget, needs API integration for pooja schedule
 3. **Settings Sub-pages** - Users, Roles, Temple Settings are placeholders (Deities, Poojas and Employees are done)
+
+## Employees and Reports Notes
+- **Dates:** the API sends dates as UTC timestamps (22 Dec arrives as `2026-12-21T18:30:00Z`). Read them with `parseDateOnly` in `lib/data/models/spend_shared.dart`, never by cutting the string, or they show a day early.
+- **Amounts:** decimals can arrive as strings; use `toDoubleValue` in the same file.
+- **Report period:** show the dates the user chose (`ReportRange`), not the API's `period`. Its start date is wrong until the web fix in `fix/edit-form-dates` is deployed.
+- **Report output:** the PDF (`report_pdf.dart`) lists everything; the thermal receipt prints pending amounts as totals only.
+- **Employee payments:** the API rejects Card, and ignores changes to employee, method and account on edit.
+- **Known server issue:** editing the amount of an employee "other payment", or deleting one, does not correct the account balance or ledger. The app warns about it.
+
+## Security
+- Never log API requests or responses: they carry passwords, login tokens and staff ID and bank details. `test/api_client_logging_test.dart` checks that `ApiClient` prints nothing.
+- The API is still reached over plain `http`. Move to `https` once the server has a secure address.
 
 ## Adding New Features
 1. Create model in `data/models/`
