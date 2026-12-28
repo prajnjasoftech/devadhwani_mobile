@@ -27,10 +27,9 @@ class ApiClient {
       },
     );
 
-    _dio.interceptors.addAll([
-      authInterceptor,
-      LoggingInterceptor(),
-    ]);
+    // Requests and responses are never logged: they carry passwords, login
+    // tokens and staff ID and bank details.
+    _dio.interceptors.add(authInterceptor);
   }
 
   Dio get dio => _dio;
@@ -45,31 +44,22 @@ class ApiClient {
   }) async {
     // Check network connectivity
     final isConnected = await _networkInfo.isConnected;
-    print('DEBUG: Network connected: $isConnected');
     if (!isConnected) {
-      print('DEBUG: Returning NetworkFailure');
       return const Left(NetworkFailure());
     }
 
     try {
-      print('DEBUG: Making $method request to $path');
-      print('DEBUG: Data: $data');
       final response = await _dio.request(
         path,
         data: data,
         queryParameters: queryParameters,
         options: Options(method: method),
       );
-      print('DEBUG: Response status: ${response.statusCode}');
-      print('DEBUG: Response data: ${response.data}');
 
       return Right(fromJson(response.data));
     } on DioException catch (e) {
-      print('DEBUG: DioException: ${e.type} - ${e.message}');
-      print('DEBUG: Response: ${e.response?.data}');
       return Left(_handleDioError(e));
     } catch (e) {
-      print('DEBUG: Unknown error: $e');
       return Left(UnknownFailure(message: e.toString()));
     }
   }
